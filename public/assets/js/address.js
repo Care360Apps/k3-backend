@@ -169,7 +169,7 @@ function deleteData(id) {
                         "content"
                     ),
                 },
-                type: "GET",
+                type: "POST",
                 dataType: "JSON",
                 url: base_url + "/address_delete" + "/" + id,
                 success: function (result) {
