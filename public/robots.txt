@@ -1,2 +1,12 @@
 User-agent: *
-Disallow:
+Disallow: /api/
+Disallow: /installer
+Disallow: /admin/
+Disallow: /workforce/review
+Disallow: /career/manage
+Disallow: /storage/
+Disallow: /prescription/upload/
+Disallow: /downloadPDF/
+Disallow: /download_report/
+Disallow: /single_report/
+Disallow: /reset-password/
