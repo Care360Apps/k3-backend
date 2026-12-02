@@ -67,20 +67,18 @@ class WebsiteController extends Controller
         if (env('DB_DATABASE') == '') {
             return view('first_page');
         }
-        $banners = Banner::get();
-        $doctors = Doctor::with('category:id,name')
+        $doctors = Doctor::with(['category:id,name', 'expertise:id,name'])
             ->where([
                 ['status', 1],
                 ['is_approved', 1],
                 ['is_filled', 1],
                 ['subscription_status', 1],
-            ])->get()->take(8);
+            ])->orderBy('id')->limit(8)->get();
         $treatments = Treatments::whereStatus(1)->paginate(6);
         $setting = Setting::first();
-        $reviews = Review::get();
-        $blogs = Blog::get();
+        $blogs = Blog::where('status', 1)->orderByDesc('id')->limit(8)->get();
 
-        return view('website.home', compact('banners', 'doctors', 'treatments', 'setting', 'reviews', 'blogs'));
+        return view('website.home', compact('doctors', 'treatments', 'setting', 'blogs'));
     }
 
     public function sign_up(Request $request)
@@ -235,7 +233,7 @@ class WebsiteController extends Controller
             $reqData = $request->all();
             switch ($reqData['sort_by']) {
                 case 'rating':
-                    $doctorQuery = $doctorQuery->orderByDesc('rate');
+                    $doctorQuery = $doctorQuery->orderByDesc(Review::selectRaw('COALESCE(AVG(rate), 0)')->whereColumn('review.doctor_id', 'doctor.id'));
                     break;
                 case 'latest':
                     $doctorQuery = $doctorQuery->orderByDesc('id');
@@ -258,17 +256,26 @@ class WebsiteController extends Controller
             return response()->json(['html' => $view, 'count' => count($doctors), 'meta' => $doctors, 'success' => true]);
         }
 
-        $doctors = $doctorQuery->paginate(5);
+        $doctors = $doctorQuery->orderBy('id')->paginate(5);
         $doctors = $doctors->toArray();
+        $doctorIds = array_column($doctors['data'], 'id');
+        $favourites = auth()->check()
+            ? Faviroute::where('user_id', auth()->id())->whereIn('doctor_id', $doctorIds)->pluck('doctor_id')->map(fn ($id) => (string) $id)->all()
+            : [];
+        $hospitalIds = collect($doctors['data'])->flatMap(fn ($doctor) => explode(',', (string) ($doctor['hospital_id'] ?? '')))
+            ->map(fn ($id) => trim($id))->filter(fn ($id) => ctype_digit($id))->unique()->values();
+        $hospitalsById = Hospital::whereStatus(1)->whereIn('id', $hospitalIds)->get(['id', 'name', 'address'])->keyBy('id');
         foreach ($doctors['data'] as &$doctor) {
-            $doctor['is_fav'] = $this->checkFavourite($doctor['id']);
-            $doctor['hospital'] = (new CustomController)->getHospital($doctor['id']);
+            $doctor['is_fav'] = in_array((string) $doctor['id'], $favourites, true);
+            $doctor['hospital'] = collect(explode(',', (string) ($doctor['hospital_id'] ?? '')))
+                ->map(fn ($id) => $hospitalsById->get(trim($id)))->filter()->map(fn ($hospital) => $hospital->toArray())->values()->all();
         }
+        unset($doctor);
 
         if ($request->ajax()) {
             $view = view('website.display_doctors', compact('doctors', 'currency', 'categories'))->render();
 
-            return response()->json(['html' => $view, 'count' => count($doctors), 'meta' => $doctors, 'success' => true]);
+            return response()->json(['html' => $view, 'count' => count($doctors['data']), 'meta' => ['current_page' => $doctors['current_page'], 'last_page' => $doctors['last_page']], 'success' => true]);
         }
 
         return view('website.find_doctor', compact('doctors', 'currency', 'categories'));
@@ -491,18 +498,21 @@ class WebsiteController extends Controller
 
             return response()->json(['html' => $view, 'success' => true]);
         }
-        $pharmacies = $pharmacy->paginate(10);
+        $pharmacies = $pharmacy->orderBy('id')->paginate(10);
         $pharmacies = $pharmacies->toArray();
+        $hoursByFacility = PharmacyWorkingHour::whereIn('pharmacy_id', array_column($pharmacies['data'], 'id'))
+            ->where('day_index', Carbon::now(env('timezone'))->format('l'))
+            ->where('status', 1)->orderBy('id')->get()->groupBy('pharmacy_id');
         foreach ($pharmacies['data'] as &$pharmacy) {
-            $dayname = Carbon::now(env('timezone'))->format('l');
-            $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy['id']], ['day_index', $dayname]])->first()?->period_list;
-            $pharmacy['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
+            $workingHours = $hoursByFacility->get($pharmacy['id'])?->first()?->period_list;
+            $pharmacy['openTime'] = json_decode($workingHours ?? '[]')[0]->start_time ?? null;
         }
+        unset($pharmacy);
 
         if ($request->ajax()) {
             $view = view('website.display_pharmacy', compact('pharmacies'))->render();
 
-            return response()->json(['html' => $view, 'meta' => $pharmacies, 'success' => true]);
+            return response()->json(['html' => $view, 'meta' => ['current_page' => $pharmacies['current_page'], 'last_page' => $pharmacies['last_page']], 'success' => true]);
         }
 
         return view('website.pharmacy', compact('pharmacies'));
@@ -624,16 +634,20 @@ class WebsiteController extends Controller
             return response()->json(['html' => $view, 'success' => true]);
         }
 
-        $labs = $lab->paginate(5);
+        $labs = $lab->orderBy('id')->paginate(5);
         $labs = $labs->toArray();
+        $hoursByFacility = LabWorkHours::whereIn('lab_id', array_column($labs['data'], 'id'))
+            ->where('day_index', Carbon::now(env('timezone'))->format('l'))
+            ->where('status', 1)->orderBy('id')->get()->groupBy('lab_id');
         foreach ($labs['data'] as &$lab) {
-            $workingHours = LabWorkHours::where([['lab_id', $lab['id']], ['day_index', $dayname]])->first()?->period_list;
-            $lab['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
+            $workingHours = $hoursByFacility->get($lab['id'])?->first()?->period_list;
+            $lab['openTime'] = json_decode($workingHours ?? '[]')[0]->start_time ?? null;
         }
+        unset($lab);
         if ($request->ajax()) {
             $view = view('website.display_labs', compact('labs'))->render();
 
-            return response()->json(['html' => $view, 'meta' => $labs, 'success' => true]);
+            return response()->json(['html' => $view, 'meta' => ['current_page' => $labs['current_page'], 'last_page' => $labs['last_page']], 'success' => true]);
         }
 
         return view('website.laboratory', compact('labs'));
