@@ -119,11 +119,17 @@
         background-color: #2563eb;
         border: 1px solid #2563eb;
     }
+    .c360-booking{max-width:1200px;color:#102c40;}
+    .c360-booking .Appointment-detail{border-radius:20px;border:1px solid #dce6eb;box-shadow:0 8px 24px rgba(16,44,64,.06);}
+    .c360-booking #appointmentForm input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=file]),.c360-booking #appointmentForm select:not(.select2){min-height:44px;border-radius:10px;font-size:16px;max-width:100%;}
+    .c360-booking #prev,.c360-booking #next,.c360-booking #btnPayCOD{border-radius:10px;min-height:44px;}
+    .c360-booking :focus-visible{outline:3px solid #138575;outline-offset:3px;}
+    @media(max-width:480px){.c360-booking .datepicker-cell{width:auto;max-width:100%;height:38px;line-height:38px!important;}}
 </style>
 @endsection
 
 @section('content')
-<div class="xl:w-3/4 mx-auto">
+<div class="c360-booking xl:w-3/4 mx-auto">
     <div class="xsm:mx-4 xxsm:mx-5 pt-10 mb-10 ">
         <h1 class="font-fira-sans font-medium text-4xl text-left leading-10 pb-5">{{__('Appointment Booking')}}</h1>
 
@@ -161,21 +167,21 @@
                         </div>
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="illness_information">{{__('Illness Information')}}</label>
-                            <input type="text" name="illness_information" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
+                            <input type="text" name="illness_information" id="illness_information" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4 md:gap-6 lg:gap-8 mt-5">
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="patient_name">{{__('Patient Name')}}</label>
-                            <input name="patient_name" type="text" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['name'] }}">
+                            <input name="patient_name" id="patient_name" type="text" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['name'] }}">
                         </div>
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="patient_age">{{__('Patient Age')}}</label>
-                            <input type="number" min="1" name="age" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['age'] }}">
+                            <input type="number" min="1" name="age" id="patient_age" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['age'] }}">
                         </div>
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="phone_number">{{__('Phone Number')}}</label>
-                            <input type="number" min="1" name="phone_no" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['phone'] }}">
+                            <input type="number" min="1" name="phone_no" id="phone_number" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required value="{{ $patient_details['phone'] }}">
                         </div>
                     </div>
 
@@ -197,11 +203,11 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 md:gap-6 lg:gap-8 mt-5">
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="drug_effect">{{__('Any Side Effects Of The Drug?')}}</label>
-                            <input name="drug_effect" type="text" id="search-dropdown" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
+                            <input name="drug_effect" type="text" id="drug_effect" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
                         </div>
                         <div>
                             <label class="text-base font-normal font-fira-sans leading-5 pb-2" for="note">{{__('Any Note For Doctor ??')}}</label>
-                            <input name="note" type="text" id="search-dropdown" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
+                            <input name="note" type="text" id="note" class="block p-2 w-full text-sm bg-white-50 border font-normal font-fira-sans leading-5 !border-white-light mt-2" required>
                         </div>
                     </div>
 
