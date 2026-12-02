@@ -178,6 +178,24 @@ class WorkforcePilotTest extends TestCase
         $this->getJson('/api/workforce/v1/candidates', $employerHeaders)
             ->assertOk()->assertJsonCount(1, 'data');
 
+        // A verified candidate must also have accepted the current notice.
+        DB::table('workforce_accounts')->where('id', $candidateAccountId)
+            ->update(['recruitment_notice_version' => 'obsolete-v1']);
+        $this->getJson('/api/workforce/v1/candidates', $employerHeaders)
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        DB::table('workforce_accounts')->where('id', $candidateAccountId)
+            ->update(['recruitment_notice_version' => 'synthetic-v1',
+                'recruitment_notice_accepted_at' => null]);
+        $this->getJson('/api/workforce/v1/candidates', $employerHeaders)
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $this->postJson('/api/workforce/v1/consent', [
+            'accepted' => true, 'notice_version' => 'synthetic-v1',
+        ], $candidateHeaders)->assertOk();
+        $this->getJson('/api/workforce/v1/candidates', $employerHeaders)
+            ->assertOk()->assertJsonCount(1, 'data');
+
         // Material changes invalidate institutional and licence review.
         $profile['qualification'] = 'Changed qualification without evidence';
         $this->postJson('/api/workforce/v1/candidate/profile',
