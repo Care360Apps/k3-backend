@@ -1298,14 +1298,15 @@ class WebsiteController extends Controller
 
     public function removeSingleItem($cart_id)
     {
-        $session = Session::get('cart');
-        foreach ($session as $key => $value) {
+        $session = Session::get('cart', []);
+        foreach ((array) $session as $key => $value) {
             if (isset($cart_id)) {
                 if ($value['id'] == $cart_id) {
                     unset($session[$key]);
                 }
             }
         }
+        $session = (array) $session;
         session(['cart' => $session]);
         if (count(Session::get('cart')) <= 0) {
             session()->forget('cart');

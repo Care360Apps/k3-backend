@@ -62,7 +62,7 @@
                                                 </td>
                                                 <td class="p-4 w-4">
                                                     <div class="flex items-center">
-                                                        <a href="{{ url('remove_single_item/'.$cart['id']) }}" class="bg-white py-2 px-3 rounded-full"><i class="fa-solid fa-xmark text-xl"></i></a>
+                                                        <form method="POST" action="{{ url('remove_single_item/'.$cart['id']) }}" class="inline-block">@csrf<button type="submit" aria-label="{{ __('Remove item from cart') }}" class="bg-white py-2 px-3 rounded-full"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button></form>
                                                     </div>
                                                 </td>
                                             </tr>

@@ -133,7 +133,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::any('/addCart', [WebsiteController::class, 'addCart']);
     Route::get('medicine-details/{id}/{name}', [WebsiteController::class, 'medicineDetails']);
     Route::get('view-cart', [WebsiteController::class, 'viewCart']);
-    Route::get('remove_single_item/{id}', [WebsiteController::class, 'removeSingleItem']);
+    Route::post('remove_single_item/{id}', [WebsiteController::class, 'removeSingleItem']);
     Route::post('/addBookmark/{doctor_id}', [WebsiteController::class, 'addBookmark'])->whereNumber('doctor_id')->middleware('throttle:30,1');
     Route::get('/radiology_category_wise/{lab_id}', [WebsiteController::class, 'radiology_category_wise']);
     Route::post('/single_radiology_details', [WebsiteController::class, 'single_radiology_details']);
@@ -158,8 +158,8 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::get('/checkout', [WebsiteController::class, 'checkout']);
         Route::post('addReview', [WebsiteController::class, 'addReview']);
 
-        Route::get('/logout_all_doctors', [AdminController::class, 'logoutAllDoctors']);
-        Route::get('/logout_all_patients', [AdminController::class, 'logoutAllPatients']);
+        Route::post('/logout_all_doctors', [AdminController::class, 'logoutAllDoctors']);
+        Route::post('/logout_all_patients', [AdminController::class, 'logoutAllPatients']);
 
         // Lab
         Route::get('/pathology_category_wise/{lab_id}', [WebsiteController::class, 'pathology_category_wise']);
@@ -169,7 +169,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('addAddress', [WebsiteController::class, 'addAddress']);
         Route::get('edit_user_address/{address_id}', [WebsiteController::class, 'edit_user_address']);
         Route::post('update_user_address/{address_id}', [WebsiteController::class, 'update_user_address']);
-        Route::get('address_delete/{address_id}', [WebsiteController::class, 'delete_user_address']);
+        Route::post('address_delete/{address_id}', [WebsiteController::class, 'delete_user_address']);
         Route::post('/displayHospital', [WebsiteController::class, 'displayHospital']);
         Route::post('/displayTimeslot', [WebsiteController::class, 'displayTimeslot']);
         Route::post('getDeliveryCharge', [WebsiteController::class, 'getDeliveryCharge']);
@@ -218,7 +218,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
 
         Route::get('course-image-preview/{id}', [\App\Http\Controllers\CourseImageController::class, 'preview'])->whereNumber('id')->name('course.image.preview');
         Route::get('course/deleted', [CourseController::class, 'deleted']);
-        Route::get('course/restore/{id}', [CourseController::class, 'restore']);
+        Route::post('course/restore/{id}', [CourseController::class, 'restore']);
         Route::delete('course/force-delete/{id}', [CourseController::class, 'forceDelete']);
 
         Route::resources([
@@ -241,9 +241,9 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
             'course' => CourseController::class,
         ]);
 
-        Route::get('/login-as-doctor/{id}', [AdminController::class, 'loginAsDoctor'])->name('loginAsDoctor');
-        Route::get('/login-as-patient/{id}', [AdminController::class, 'loginAsPatient'])->name('loginAsPatient');
-        Route::get('/logout-user/{id}', [AdminController::class, 'logoutUser'])->name('logoutUser');
+        Route::post('/login-as-doctor/{id}', [AdminController::class, 'loginAsDoctor'])->name('loginAsDoctor');
+        Route::post('/login-as-patient/{id}', [AdminController::class, 'loginAsPatient'])->name('loginAsPatient');
+        Route::post('/logout-user/{id}', [AdminController::class, 'logoutUser'])->name('logoutUser');
 
         Route::get('lab_clinical_requests', [\App\Http\Controllers\ClinicalWorkflowController::class,'labIndex']);
         Route::post('lab_clinical_requests/link', [\App\Http\Controllers\ClinicalWorkflowController::class,'link']);
