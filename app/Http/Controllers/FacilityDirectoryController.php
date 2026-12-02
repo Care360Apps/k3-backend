@@ -31,6 +31,20 @@ class FacilityDirectoryController extends Controller
             ->header('Cache-Control', 'public, max-age=60');
     }
 
+    public function hospitals(Request $request)
+    {
+        $validated = $request->validate([
+            'state' => ['nullable', Rule::in(['FCT', 'Nasarawa', 'Plateau'])],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $query = FacilityDirectory::query()->published()->where('type', 'hospital');
+        if (!empty($validated['state'])) $query->where('state', $validated['state']);
+        if (!empty($validated['search'])) $query->where('name', 'like', '%'.addcslashes($validated['search'], '%_\\\\').'%');
+        $hospitals = $query->select(['id', 'name', 'state', 'lga', 'address', 'last_verified_at'])
+            ->orderBy('name')->orderBy('id')->paginate(20)->appends($validated);
+        return view('website.hospitals', compact('hospitals', 'validated'));
+    }
+
     public function show($id)
     {
         $facility = FacilityDirectory::query()->published()->select([
