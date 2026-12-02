@@ -14,6 +14,17 @@ use Illuminate\Validation\Rule;
 
 class WorkforcePilotController extends Controller
 {
+    public function landing(Request $request)
+    {
+        $notice = \App\Services\RecruitmentNotice::details($request);
+        $noticeUrl = $notice['url'] ?? null;
+        $applicationsOpen = (bool) config('workforce.enabled', false)
+            && !config('workforce.local_demo', false) && $noticeUrl !== null;
+        $careerOpen = $applicationsOpen && (bool) config('career.enabled', false);
+        return response()->view('website.workforce', compact('applicationsOpen', 'careerOpen', 'noticeUrl'))
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function status(Request $request)
     {
         return response()->json([
