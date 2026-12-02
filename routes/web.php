@@ -134,6 +134,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::get('/radiology_category_wise/{lab_id}', [WebsiteController::class, 'radiology_category_wise']);
     Route::post('/single_radiology_details', [WebsiteController::class, 'single_radiology_details']);
     Route::get('/about-us', [WebsiteController::class, 'aboutUs']);
+    Route::get('/trains', [\App\Http\Controllers\Website\TrainingCatalogueController::class, 'index'])->middleware('throttle:60,1')->name('website.trains');
     Route::get('/zoom', [WebsiteController::class, 'zoomDocPage']);
     Route::get('/privacy-policy', [WebsiteController::class, 'privacy']);
     Route::get('/select_language/{id}', [WebsiteController::class, 'selectLanguage']);
