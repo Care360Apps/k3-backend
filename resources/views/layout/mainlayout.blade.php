@@ -1,5 +1,5 @@
 <!doctype HTML>
-<html>
+<html lang="{{ session('locale') === 'Arabic' ? 'ar' : 'en' }}">
 
 <head>
     @php
@@ -14,7 +14,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <input type="hidden" name="base_url" id="base_url" value="{{ url('/') }}">
+
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css" />
 
@@ -37,6 +37,18 @@
             --site_color_hover: <?php echo $setting->website_color . '70';
                                 ?>;
         }
+        .c360-skip {position:absolute;inset-inline-start:16px;top:-100px;z-index:100;background:#102c40;color:white;padding:12px 20px;border-radius:8px;}
+        .c360-skip:focus {top:8px;}
+        .c360-nav {background:#fff;border-bottom:1px solid #dce6eb;padding:16px 12px;}
+        .c360-nav a:focus-visible,.c360-nav button:focus-visible,.c360-footer a:focus-visible {outline:3px solid #138575;outline-offset:4px;}
+        .c360-nav #mobile-menu-language-select a {padding:10px 12px;border-radius:10px;}
+        .c360-nav #mobile-menu-language-select a[aria-current="page"] {background:#e4f5f0;color:#126b60;}
+        .c360-nav .c360-signin {display:inline-flex;align-items:center;min-height:44px;background:#102c40;color:#fff;border-radius:10px;padding:10px 18px;}
+        .c360-footer {background:#102c40;color:#fff;padding:24px 0;}
+        .c360-footer h2 {color:#a9eddf;}
+        .c360-footer .c360-legal {display:flex;flex-wrap:wrap;gap:16px 24px;}
+        .c360-footer a {overflow-wrap:anywhere;}
+        @media(max-width:767px){.c360-nav #mobile-menu-language-select ul{margin-top:12px;}.c360-nav .c360-signin{padding:8px 12px;}}
     </style>
 </head>
 
@@ -48,6 +60,8 @@
 
     <body>
         @endif
+        <input type="hidden" name="base_url" id="base_url" value="{{ url('/') }}">
+        <a class="c360-skip" href="#main-content">{{ __('Skip to content') }}</a>
         @include('layout.partials.navbar_website')
 
         @if(auth()->check())
@@ -67,12 +81,12 @@
             </script>
             @endif
         @endif
-        <div class="main_content overflow-hidden">
+        <main id="main-content" tabindex="-1" class="main_content overflow-hidden">
         @if(session('error'))
             @include('superAdmin.auth.errors',['error' => session('error')])
         @endif
             @yield('content')
-        </div>
+        </main>
         @include('layout.partials.footer')
 
 
