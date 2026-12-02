@@ -146,9 +146,9 @@
     </div>
     <div class="c360-hero-image">
         @if($setting->banner_image && file_exists(public_path('images/upload/'.$setting->banner_image)))
-        <img src="{{ url('images/upload/'.$setting->banner_image) }}" alt="">
+        <img fetchpriority="high" src="{{ url('images/upload/'.$setting->banner_image) }}" alt="">
         @else
-        <img src="{{ url('images/upload_empty/hero.png') }}" alt="">
+        <img fetchpriority="high" src="{{ url('images/upload_empty/hero.png') }}" alt="">
         @endif
     </div>
 </section>
@@ -193,14 +193,14 @@
             <a href="{{ url('doctor-profile/'.$doctor['id'].'/'.Str::slug($doctor['name'])) }}">
                 <div class="border border-white-light p-10">
                     <div class="border-2 border-primary rounded-full w-36 h-36 mx-auto overflow-hidden">
-                        <img class="w-36 h-36 object-cover rounded-full" src="{{ url($doctor->fullImage) }}" alt="" />
+                        <img loading="lazy" decoding="async" class="w-36 h-36 object-cover rounded-full" src="{{ url($doctor->fullImage) }}" alt="" />
                     </div>
 
                     <h5 class="font-fira-sans font-normal text-lg leading-6 text-black text-center md:text-md pt-5">
                         {{ $doctor->name }}
                     </h5>
                     <p class="font-normal leading-4 text-sm text-primary text-center font-fira-sans md:text-md py-2">
-                        {{$doctor['expertise']['name'] }}
+                        {{ $doctor['expertise']['name'] ?? '' }}
                     </p>
                     <p class="font-normal leading-4 text-sm text-gray text-center md:text-md"><i class="fa-solid fa-star text-yellow"></i> {{ $doctor['rate'] }} ({{$doctor['review'] }} {{__('reviews') }})</p>
                 </div>
@@ -237,13 +237,13 @@
             @foreach ($doctors as $doctor)
             <a href="{{ url('doctor-profile/'.$doctor['id'].'/'.Str::slug($doctor['name'])) }}">
                 <div class="border border-white-light p-10 1xl:h-[350px] xxmd:h-[300px] xmd:h-[300px] msm:h-[300px]">
-                    <img class="2xl:w-28 2xl:h-28 xlg:h-24 xlg:w-24 xl:h-24 xl:w-24 lg:h-24 lg:w-24 xxmd:w-24 xxmd:h-24 md:h-20 md:w-20 sm:h-20 sm:w-20 xsm:h-16 xsm:w-16 msm:h-24
+                    <img loading="lazy" decoding="async" class="2xl:w-28 2xl:h-28 xlg:h-24 xlg:w-24 xl:h-24 xl:w-24 lg:h-24 lg:w-24 xxmd:w-24 xxmd:h-24 md:h-20 md:w-20 sm:h-20 sm:w-20 xsm:h-16 xsm:w-16 msm:h-24
                 msm:w-24 xxsm:h-14 xxsm:w-14 1xl:mt-8 msm:mt-2 xsm:mt-0 xxsm:mt-0 border border-primary rounded-full p-0.5 m-auto mt-12 object-cover bg-cover" src="{{ url($doctor->fullImage) }}" alt="" />
                     <h5 class="font-fira-sans font-normal text-lg leading-6 text-black text-center md:text-md pt-5">
                         {{ $doctor->name }}
                     </h5>
                     <p class="font-normal leading-4 text-sm text-primary text-center font-fira-sans md:text-md py-2">
-                        {{$doctor['expertise']['name'] }}
+                        {{ $doctor['expertise']['name'] ?? '' }}
                     </p>
                     <p class="font-normal leading-4 text-sm text-gray text-center md:text-md"><i class="fa-solid fa-star text-yellow"></i> {{ $doctor['rate'] }} ({{$doctor['review'] }} {{
                  __('reviews') }})</p>
@@ -344,7 +344,7 @@
                 @foreach ($blogs as $blog)
                 <div class="element element-{{ $loop->iteration }} ">
                     <div class="md:mt-12 sm:mt-11 msm:mt-11 xsm:mt-11 xxsm:mt-11 w-full">
-                        <img class="w-full h-56 object-cover bg-cover" src="{{ url('images/upload/'.$blog->image) }}" alt="" />
+                        <img loading="lazy" decoding="async" class="w-full h-56 object-cover bg-cover" src="{{ url('images/upload/'.$blog->image) }}" alt="" />
                         <p class="font-fira-sans font-normal text-sm text-black text-left mb-2 mt-2">{{ $blog->blog_ref }}</p>
                         <div class="w-96 text-gray text-left font-medium text-base py-2 font-fira-sans flex">
                             @if (strlen($blog->title) > 30)
@@ -370,7 +370,7 @@
                 <a href="{{  url('blog-details/'.$blog->id.'/'.Str::slug($blog->title)) }}">
                     <div class="element element-{{ $loop->iteration }} ">
                         <div class="md:mt-12 sm:mt-11 msm:mt-11 xsm:mt-11 xxsm:mt-11 w-full">
-                            <img class="w-full h-56 object-cover bg-cover" src="{{ url('images/upload/'.$blog->image) }}" alt="" />
+                            <img loading="lazy" decoding="async" class="w-full h-56 object-cover bg-cover" src="{{ url('images/upload/'.$blog->image) }}" alt="" />
                             <p class="font-fira-sans font-normal text-sm text-black text-left mb-2 mt-2">{{ $blog->blog_ref }}</p>
                             <div class="w-96 text-gray text-left font-medium text-base py-2 font-fira-sans flex">
                                 @if (strlen($blog->title) > 30)
@@ -402,7 +402,7 @@
                             {{__('Download the ')}} {{ __($setting->business_name) }} {{__('app')}}
                         </h1>
                         <p class="lg:pt-7 md:pt-2 msm:pt-2 xsm:pt-2 xxsm:pt-2 leading-6 md:leading-1 md:text-xs font-fira-sans font-normal text-sm text-gray text-left">
-                            {{__('Get in touch with the top-most expert Specialist Doctors for an accurate consultation on the Doctro. Connect with Doctors, that will be available 24/7 right for you.')}}
+                            {{ __('Explore Care360 healthcare services. Availability depends on the selected professional and service.') }}
                         </p>
                     </div>
                     <div class="flex xxsm:flex-col msm:flex-row gap-6">
@@ -415,7 +415,7 @@
                     </div>
                 </div>
                 <div class="mx-auto pt-24">
-                    <img src="{{asset('assets/image/Mobile.png')}}" class="bg-cover object-cover 2xl:w-[80%] 1xl:w-[70%] xl:w-[100%] lg:w-[100%] xmd:w-80 md:w-80 sm:w-full msm:w-full xsm:w-80 xxsm:w-full xlg:w-96" alt="">
+                    <img loading="lazy" decoding="async" src="{{asset('assets/image/Mobile.png')}}" class="bg-cover object-cover 2xl:w-[80%] 1xl:w-[70%] xl:w-[100%] lg:w-[100%] xmd:w-80 md:w-80 sm:w-full msm:w-full xsm:w-80 xxsm:w-full xlg:w-96" alt="">
                 </div>
             </div>
         </div>
