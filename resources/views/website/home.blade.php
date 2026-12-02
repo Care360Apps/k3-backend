@@ -150,6 +150,7 @@
     <a href="{{ url($service[0]) }}"><span class="c360-number" aria-hidden="true">{{ $service[1] }}</span><strong>{{ __($service[2]) }}</strong><span>{{ __($service[3]) }}</span></a>
     @endforeach
 </nav>
+<section class="c360-training-entry" style="max-width:1288px;margin:24px auto;padding:24px;background:#eef8f5;border-radius:18px;color:#102c40"><h2 style="font-size:24px;font-weight:700">{{ __('Care360 Trains') }}</h2><p>{{ __('Explore healthcare training and professional development courses.') }}</p><a style="display:inline-block;padding:12px 0;text-decoration:underline" href="{{ route('website.trains') }}">{{ __('Browse training catalogue') }}</a></section>
 <!-- <div class="w-full bg-cover bg-no-repeat" style="height:1000px;background-image: url({{asset('/assets/image/Banner.png')}})">
     <div class="xlg:mx-20 xxsm:mx-4 xsm:mx-5 pt-20">
         <h1 class="font-fira-sans text-black font-normal text-6xl !1xl:w-2/4 2xl:w-1/3 md:w-3/4 xxsm:w-full leading-snug mb-10">Skip Travelling Online <span class="text-blue-600/100">Consultation</span> is the Future</h1>
