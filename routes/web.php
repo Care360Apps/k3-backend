@@ -134,7 +134,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::get('medicine-details/{id}/{name}', [WebsiteController::class, 'medicineDetails']);
     Route::get('view-cart', [WebsiteController::class, 'viewCart']);
     Route::get('remove_single_item/{id}', [WebsiteController::class, 'removeSingleItem']);
-    Route::get('/addBookmark/{doctor_id}', [WebsiteController::class, 'addBookmark']);
+    Route::post('/addBookmark/{doctor_id}', [WebsiteController::class, 'addBookmark'])->whereNumber('doctor_id')->middleware('throttle:30,1');
     Route::get('/radiology_category_wise/{lab_id}', [WebsiteController::class, 'radiology_category_wise']);
     Route::post('/single_radiology_details', [WebsiteController::class, 'single_radiology_details']);
     Route::get('/about-us', [WebsiteController::class, 'aboutUs']);
@@ -188,7 +188,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::get('single_report/{id}', [WebsiteController::class, 'single_report']);
         Route::post('/update_user_profile', [WebsiteController::class, 'update_user_profile']);
         Route::post('/update_change_password', [WebsiteController::class, 'change_password']);
-        Route::get('/delete_account', [WebsiteController::class, 'deleteAccount']);
+        Route::post('/delete_account', [WebsiteController::class, 'deleteAccount'])->middleware('throttle:3,10');
 
     });
 

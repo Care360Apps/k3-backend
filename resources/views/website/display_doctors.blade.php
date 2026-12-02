@@ -3,7 +3,7 @@
 @endphp
 @forelse ($data as $doctor)
     <article class="c360-provider">
-        <button type="button" data-id="{{ $doctor['id'] }}" class="add-favourite self-end text-primary" aria-label="{{ __('Toggle saved doctor') }}">
+        <button type="button" data-id="{{ $doctor['id'] }}" class="add-favourite self-end text-primary" aria-label="{{ __('Toggle saved doctor') }}" aria-pressed="{{ !empty($doctor['is_fav']) && $doctor['is_fav'] !== 'false' ? 'true' : 'false' }}">
             <i aria-hidden="true" class="{{ ($doctor['is_fav'] ?? false) == 'true' ? 'fa fa-bookmark' : 'fa-regular fa-bookmark' }}"></i>
         </button>
         <img src="{{ url($doctor['fullImage']) }}" alt="" loading="lazy" width="88" height="88">

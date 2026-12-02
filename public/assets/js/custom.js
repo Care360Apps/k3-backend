@@ -29,47 +29,36 @@ function seeData(id) {
     $(id).siblings().addClass("hidden");
 }
 
-$(".add-favourite").click(function () {
-    $(this).toggleClass("active");
-    if ($(this).find("i").hasClass("fa-regular fa-bookmark") && $(this).hasClass("active")) {
-        $(this).find("i").removeClass("fa-regular fa-bookmark");
-        $(this).find("i").addClass("fa fa-bookmark");
-    }
-    else if ($(this).find("i").hasClass("fa fa-bookmark")) {
-        $(this).find("i").removeClass("fa fa-bookmark");
-        $(this).find("i").addClass("fa-regular fa-bookmark");
-    }
-    var doctor_id = $(this).attr('data-id');
+// Delegation also supports cards inserted by directory AJAX search.
+$(document).on('click', '.add-favourite', function (event) {
+    event.preventDefault();
+    const control = $(this);
+    if (control.data('saving')) return;
+    control.data('saving', true).attr('aria-busy', 'true');
+    if (control.is('button')) control.prop('disabled', true);
     $.ajax({
-        headers:
-        {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-        },
-        type: "GET",
-        url: base_url + '/addBookmark/' + doctor_id,
+        headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')},
+        type: 'POST',
+        url: base_url + '/addBookmark/' + encodeURIComponent(control.attr('data-id')),
+        timeout: 15000,
         success: function (result) {
-            if (result.success == false)
+            if (!result.success) {
                 window.location.href = base_url + '/patient-login';
-            else {
-                const Toast = Swal.mixin({
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 3000,
-                    timerProgressBar: true,
-                    didOpen: (toast) => {
-                        toast.addEventListener('mouseenter', Swal.stopTimer)
-                        toast.addEventListener('mouseleave', Swal.resumeTimer)
-                    }
-                })
-                Toast.fire({
-                    icon: 'success',
-                    title: result.msg
-                })
+                return;
             }
+            const saved = result.saved === true;
+            control.toggleClass('active', saved).attr('aria-pressed', String(saved));
+            control.find('i').removeClass('fa fa-regular fa-bookmark')
+                .addClass(saved ? 'fa fa-bookmark' : 'fa-regular fa-bookmark');
+            Swal.fire({toast:true, position:'top-end', showConfirmButton:false,
+                timer:3000, icon:'success', title:result.msg});
         },
-        error: function (err) {
-
+        error: function () {
+            Swal.fire({icon:'error', text:'Unable to update saved doctor. Refresh and try again.'});
+        },
+        complete: function () {
+            control.removeData('saving').removeAttr('aria-busy');
+            if (control.is('button')) control.prop('disabled', false);
         }
     });
 });
@@ -296,13 +285,13 @@ function delete_account(){
         cancelButtonColor: '#d33',
         confirmButtonText: 'Yes, delete it!'
     }).then((result) => {
-        if (result.value) {
+        if (result.isConfirmed || result.value) {
             $.ajax({
                 headers:
                 {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
-                type: "GET",
+                type: "POST",
                 dataType: "JSON",
                 url: base_url + '/delete_account',
                 success: function (result) {
