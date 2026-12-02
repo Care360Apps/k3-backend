@@ -71,6 +71,23 @@
         bottom: 55%;
         left: 7%;
     }
+    .c360-hero {display:grid;grid-template-columns:1.1fr .9fr;max-width:1320px;margin:24px auto;padding:clamp(24px,5vw,72px);gap:32px;align-items:center;background:#102c40;color:#fff;border-radius:28px;overflow:hidden;}
+    .c360-kicker {font-size:12px;font-weight:700;letter-spacing:.13em;color:#9ee5d8;margin-bottom:20px;}
+    .c360-hero h1 {font-size:clamp(36px,5vw,72px);font-weight:750;line-height:1.05;letter-spacing:-.04em;margin:0 0 24px;}
+    .c360-intro {font-size:clamp(16px,2vw,20px);line-height:1.65;color:#e2edf2;max-width:48ch;}
+    .c360-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;}
+    .c360-actions a {display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 22px;border-radius:12px;font-weight:650;}
+    .c360-primary {background:#a9eddf;color:#102c40;}
+    .c360-secondary {border:1px solid #a5bdc9;color:#fff;}
+    .c360-hero-image img {width:100%;height:auto;display:block;border-radius:20px;}
+    .c360-services {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:1320px;margin:24px auto 48px;padding:0 16px;}
+    .c360-services a {display:flex;flex-direction:column;gap:10px;padding:24px;border:1px solid #d7e4e9;border-radius:18px;background:#fff;color:#102c40;box-shadow:0 8px 24px rgba(16,44,64,.06);}
+    .c360-services strong {font-size:20px;line-height:1.3;}
+    .c360-services span {color:#425c6b;line-height:1.5;}
+    .c360-services .c360-number {font-size:12px;font-weight:700;color:#126b60;}
+    .c360-actions a:focus-visible,.c360-services a:focus-visible {outline:3px solid #138575;outline-offset:4px;}
+    @media(max-width:800px){.c360-hero{grid-template-columns:1fr;margin:16px;border-radius:20px;}.c360-services{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media(max-width:420px){.c360-services{grid-template-columns:1fr;}.c360-actions a{width:100%;}}
 </style>
 @endsection
 
@@ -107,16 +124,32 @@
 </div>
 
 {{-- Skip Travelling --}}
-<div class="site-hero w-full relative">
-    @if($setting->banner_image && file_exists(public_path('images/upload/'.$setting->banner_image)))
-    <img class="w-full object-cover bg-cover msm:block" src="{{ url('images/upload/'.$setting->banner_image) }}" alt="">
-    @else
-    <img class="w-full object-cover bg-cover msm:block" src="{{ url('images/upload_empty/hero.png') }}" alt="">
-    @endif
-    <div class="btn-appointment mx-0  mt-3  absolute xxsm:relative xsm:relative sm:absolute">
-        <a class="btn btn-link text-center mt-0 rounded-none bg-primary text-white font-normal font-fira-sans text-sm py-3.5 px-7" target="_blank" href="{{ $setting->banner_url }}" role="button">{{__('Make Appointment') }}</a>
+<section class="c360-hero" aria-labelledby="c360-heading">
+    <div class="c360-hero-copy">
+        <p class="c360-kicker">{{ __('CARE360 • CONNECTED HEALTHCARE') }}</p>
+        <h1 id="c360-heading">{{ __('Your health. Better connected.') }}</h1>
+        <p class="c360-intro">{{ __('Explore healthcare professionals, pharmacies and diagnostic services in one place.') }}</p>
+        <div class="c360-actions">
+            <a class="c360-primary" href="{{ url('show-doctors') }}">{{ __('Find a doctor') }}</a>
+            <a class="c360-secondary" href="{{ url('about-us') }}">{{ __('Explore Care360') }}</a>
+            @if($setting->banner_url)
+            <a class="c360-secondary" href="{{ $setting->banner_url }}">{{ __('Make Appointment') }}</a>
+            @endif
+        </div>
     </div>
-</div>
+    <div class="c360-hero-image">
+        @if($setting->banner_image && file_exists(public_path('images/upload/'.$setting->banner_image)))
+        <img src="{{ url('images/upload/'.$setting->banner_image) }}" alt="">
+        @else
+        <img src="{{ url('images/upload_empty/hero.png') }}" alt="">
+        @endif
+    </div>
+</section>
+<nav class="c360-services" aria-label="{{ __('Healthcare services') }}">
+    @foreach([['show-doctors','01','Find a doctor','Explore available professionals'],['all-pharmacies','02','Pharmacies','Browse pharmacy services'],['all-labs','03','Diagnostics','Explore laboratory services'],['patient-login','04','Patient account','Access your account']] as $service)
+    <a href="{{ url($service[0]) }}"><span class="c360-number" aria-hidden="true">{{ $service[1] }}</span><strong>{{ __($service[2]) }}</strong><span>{{ __($service[3]) }}</span></a>
+    @endforeach
+</nav>
 <!-- <div class="w-full bg-cover bg-no-repeat" style="height:1000px;background-image: url({{asset('/assets/image/Banner.png')}})">
     <div class="xlg:mx-20 xxsm:mx-4 xsm:mx-5 pt-20">
         <h1 class="font-fira-sans text-black font-normal text-6xl !1xl:w-2/4 2xl:w-1/3 md:w-3/4 xxsm:w-full leading-snug mb-10">Skip Travelling Online <span class="text-blue-600/100">Consultation</span> is the Future</h1>
