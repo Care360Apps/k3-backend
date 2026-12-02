@@ -88,6 +88,13 @@
     .c360-actions a:focus-visible,.c360-services a:focus-visible {outline:3px solid #138575;outline-offset:4px;}
     @media(max-width:800px){.c360-hero{grid-template-columns:1fr;margin:16px;border-radius:20px;}.c360-services{grid-template-columns:repeat(2,minmax(0,1fr));}}
     @media(max-width:420px){.c360-services{grid-template-columns:1fr;}.c360-actions a{width:100%;}}
+    .c360-platforms{max-width:1320px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;}
+    .c360-platforms article{padding:clamp(24px,4vw,40px);border-radius:20px;background:#102c40;color:#fff;display:flex;flex-direction:column;gap:12px;}
+    .c360-platforms article:first-child{background:#eef8f5;color:#102c40;border:1px solid #bdddd5;}
+    .c360-platforms h2{font-size:clamp(24px,3vw,34px);font-weight:700;}
+    .c360-platform-label{font-size:12px;letter-spacing:.09em;font-weight:700;}
+    .c360-platforms a{display:inline-flex;align-items:center;align-self:flex-start;background:#a9eddf;color:#102c40;padding:12px 18px;border-radius:10px;min-height:44px;font-weight:650;margin-top:auto;}
+    .c360-platforms a:focus-visible{outline:3px solid #138575;outline-offset:4px;}
 </style>
 @endsection
 
@@ -150,6 +157,10 @@
     <a href="{{ url($service[0]) }}"><span class="c360-number" aria-hidden="true">{{ $service[1] }}</span><strong>{{ __($service[2]) }}</strong><span>{{ __($service[3]) }}</span></a>
     @endforeach
 </nav>
+<section aria-label="{{ __('Choose your Care360 experience') }}" class="c360-platforms">
+    <article><p class="c360-platform-label">{{ __('FOR PATIENTS AND FAMILIES') }}</p><h2>Care360 Patient</h2><p>{{ __('Find healthcare services, explore providers and manage your patient account.') }}</p><a href="{{ route('website.patient') }}">{{ __('Explore Patient') }}</a></article>
+    <article><p class="c360-platform-label">{{ __('FOR HEALTHCARE PROFESSIONALS') }}</p><h2>Care360 Plus</h2><p>{{ __('Access professional registration, practice tools and career resources.') }}</p><a href="{{ route('website.plus') }}">{{ __('Explore Plus') }}</a></article>
+</section>
 <section class="c360-training-entry" style="max-width:1288px;margin:24px auto;padding:24px;background:#eef8f5;border-radius:18px;color:#102c40"><h2 style="font-size:24px;font-weight:700">{{ __('Care360 Trains') }}</h2><p>{{ __('Explore healthcare training and professional development courses.') }}</p><a style="display:inline-block;padding:12px 0;text-decoration:underline" href="{{ route('website.trains') }}">{{ __('Browse training catalogue') }}</a></section>
 <!-- <div class="w-full bg-cover bg-no-repeat" style="height:1000px;background-image: url({{asset('/assets/image/Banner.png')}})">
     <div class="xlg:mx-20 xxsm:mx-4 xsm:mx-5 pt-20">
