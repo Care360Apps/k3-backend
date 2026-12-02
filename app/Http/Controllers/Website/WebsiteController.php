@@ -200,6 +200,10 @@ class WebsiteController extends Controller
 
     public function doctor(Request $request)
     {
+        $request->validate([
+            'doc_lat' => ['nullable', 'required_with:doc_lang', 'numeric', 'between:-90,90'],
+            'doc_lang' => ['nullable', 'required_with:doc_lat', 'numeric', 'between:-180,180'],
+        ]);
         $setting = Setting::first();
         $currency = $setting->currency_symbol;
         $categories = Category::whereStatus(1)->get();
@@ -434,23 +438,29 @@ class WebsiteController extends Controller
 
     public function pharmacy(Request $request)
     {
+        $request->validate([
+            'pharmacy_lat' => ['nullable', 'required_with:pharmacy_lang', 'numeric', 'between:-90,90'],
+            'pharmacy_lang' => ['nullable', 'required_with:pharmacy_lat', 'numeric', 'between:-180,180'],
+        ]);
         $pharmacy = Pharmacy::whereStatus(1);
         $data = $request->all();
         $data = array_filter($data, function ($a) {
             return $a !== '';
         });
-        if (isset($data['address']) && isset($data['pharmacy_lat']) && isset($data['pharmacy_lang'])) {
+        if (isset($data['pharmacy_lat']) && isset($data['pharmacy_lang'])) {
             $data = $request->all();
             $radius = Setting::first()->radius;
-            $pharmacies = $pharmacy->GetByDistance($data['pharmacy_lat'], $data['pharmacy_lang'], $radius);
-        } elseif (isset($data['search_pharmacy'])) {
-            $pharmacies = $pharmacy->where('name', 'LIKE', '%'.$request->search_pharmacy.'%')->get();
-        } elseif ($request->has('category')) {
+            $pharmacy = $pharmacy->GetByDistance($data['pharmacy_lat'], $data['pharmacy_lang'], $radius);
+        }
+        if (isset($data['search_pharmacy'])) {
+            $pharmacy = $pharmacy->where('name', 'LIKE', '%'.$request->search_pharmacy.'%');
+        }
+        if (is_array($request->input('category'))) {
             $data = $request->all();
             if (in_array('latest', $data['category'])) {
-                $pharmacies = $pharmacy->orderBy('id', 'DESC');
+                $pharmacy = $pharmacy->orderBy('id', 'DESC');
             }
-            if (in_array('opening', $data['category'])) {
+            if ((in_array('opening', $data['category']) || in_array('availability', $data['category']))) {
                 $Ids = [];
                 $current_time = Carbon::now(env('timezone'));
                 $current_day = Carbon::now(env('timezone'))->format('l');
@@ -459,7 +469,7 @@ class WebsiteController extends Controller
                     $pharmacyHours = PharmacyWorkingHour::where([['pharmacy_id', $value->id], ['day_index', $current_day], ['status', 1]])->first();
                     if ($pharmacyHours) {
                         $hours = json_decode($pharmacyHours->period_list);
-                        foreach ($hours as $hour) {
+                        foreach (($hours ?? []) as $hour) {
                             $temp = $current_time->between($hour->start_time, $hour->end_time);
                             if ($temp) {
                                 array_push($Ids, $value->id);
@@ -467,15 +477,15 @@ class WebsiteController extends Controller
                         }
                     }
                 }
-                $pharmacies = $pharmacy->whereIn('id', $Ids);
+                $pharmacy = $pharmacy->whereIn('id', $Ids);
             }
         }
         if (isset($data['from'])) {
             $pharmacies = $pharmacy->get()->values()->all();
             foreach ($pharmacies as $pharmacy) {
                 $dayname = Carbon::now(env('timezone'))->format('l');
-                $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy->id], ['day_index', $dayname]])->first()->period_list;
-                $pharmacy['openTime'] = json_decode($workingHours)[0]->start_time;
+                $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy->id], ['day_index', $dayname]])->first()?->period_list;
+                $pharmacy['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
             }
             $view = view('website.display_pharmacy', compact('pharmacies'))->render();
 
@@ -485,8 +495,8 @@ class WebsiteController extends Controller
         $pharmacies = $pharmacies->toArray();
         foreach ($pharmacies['data'] as &$pharmacy) {
             $dayname = Carbon::now(env('timezone'))->format('l');
-            $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy['id']], ['day_index', $dayname]])->first()->period_list;
-            $pharmacy['openTime'] = json_decode($workingHours)[0]->start_time;
+            $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy['id']], ['day_index', $dayname]])->first()?->period_list;
+            $pharmacy['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
         }
 
         if ($request->ajax()) {
@@ -577,6 +587,10 @@ class WebsiteController extends Controller
 
     public function labs(Request $request)
     {
+        $request->validate([
+            'lab_lat' => ['nullable', 'required_with:lab_lang', 'numeric', 'between:-90,90'],
+            'lab_lang' => ['nullable', 'required_with:lab_lat', 'numeric', 'between:-180,180'],
+        ]);
         $data = $request->all();
         $data = array_filter($data, function ($a) {
             return $a !== '';
@@ -601,8 +615,8 @@ class WebsiteController extends Controller
         if ($request->has('from') && $request->from == 'js') {
             $labs = $lab->get();
             foreach ($labs as $lab) {
-                $workingHours = LabWorkHours::where([['lab_id', $lab->id], ['day_index', $dayname]])->first()->period_list;
-                $lab['openTime'] = json_decode($workingHours)[0]->start_time;
+                $workingHours = LabWorkHours::where([['lab_id', $lab->id], ['day_index', $dayname]])->first()?->period_list;
+                $lab['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
             }
 
             $view = view('website.display_labs', compact('labs'))->render();
@@ -613,8 +627,8 @@ class WebsiteController extends Controller
         $labs = $lab->paginate(5);
         $labs = $labs->toArray();
         foreach ($labs['data'] as &$lab) {
-            $workingHours = LabWorkHours::where([['lab_id', $lab['id']], ['day_index', $dayname]])->first()->period_list;
-            $lab['openTime'] = json_decode($workingHours)[0]->start_time;
+            $workingHours = LabWorkHours::where([['lab_id', $lab['id']], ['day_index', $dayname]])->first()?->period_list;
+            $lab['openTime'] = (json_decode($workingHours ?? '[]')[0]->start_time ?? null);
         }
         if ($request->ajax()) {
             $view = view('website.display_labs', compact('labs'))->render();
