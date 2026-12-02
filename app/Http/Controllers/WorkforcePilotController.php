@@ -219,13 +219,18 @@ class WorkforcePilotController extends Controller
             'qualification'=>['sometimes','string','max:150'],'min_experience_years'=>['sometimes','integer','min:0','max:70'],
         ]);
 
+        $notice = \App\Services\RecruitmentNotice::details($request);
+        abort_unless($notice, 503);
+
         $candidates = WorkforceCandidate::query()
             ->with(['account:id,name'])
             ->where('verification_status', 'verified')
             ->where('available_for_work', true)
             ->where('consent_to_list', true)
             ->whereHas('account', fn ($q) => $q->where('is_active', true)
-                ->whereNotNull('email_verified_at'))
+                ->whereNotNull('email_verified_at')
+                ->where('recruitment_notice_version', $notice['version'])
+                ->whereNotNull('recruitment_notice_accepted_at'))
             ->where(function ($q) {
                 // A graduate cannot list as a nurse/doctor/pharmacist or other
                 // regulated practitioner simply by choosing the role label.
