@@ -53,9 +53,12 @@
                                     </td>
                                     @if (Gate::check('course_delete'))
                                         <td>
-                                            <a class="text-success" href="{{ url('course/restore/'.$course->id) }}">
+                                            <form method="POST" action="{{ url('course/restore/'.$course->id) }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="text-success" style="background:none;border:0;cursor:pointer;padding:0">
                                                 <i class="fas fa-undo"></i>
-                                            </a>
+                                            </button>
+</form>
                                             <a class="text-danger" href="javascript:void(0);" onclick="deleteData('course/force-delete',{{ $course->id }})">
                                                 <i class="far fa-trash-alt"></i>
                                             </a>
