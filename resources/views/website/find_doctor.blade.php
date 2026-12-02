@@ -2,26 +2,28 @@
 
 @section('css')
     <style>
-        .mainDiv .hoverDoc {
-            display: none;
-        }
-
-        .mainDiv:hover .mainDiv1 {
-            display: none;
-        }
-
-        .mainDiv:hover .hoverDoc,
-        .mainDiv1 {
-            display: block;
-        }
+        .c360-directory-hero {background:#102c40;color:white;padding:clamp(24px,5vw,64px) 16px;border-radius:24px;margin:20px auto;max-width:1320px;}
+        .c360-directory-hero h1 {font-size:clamp(30px,4vw,52px);line-height:1.15;}
+        .c360-directory-hero p {color:#e2edf2;line-height:1.5;}
+        .c360-directory-hero input {color:#102c40;border-radius:10px;max-width:100%;}
+        .c360-directory-hero button {border-radius:10px;}
+        .dispDoctor {gap:16px;align-items:stretch;padding:12px;}
+        .c360-provider {display:flex;flex-direction:column;gap:14px;padding:22px;border:1px solid #dce6eb;border-radius:18px;background:white;color:#102c40;box-shadow:0 6px 20px rgba(16,44,64,.06);min-width:0;overflow-wrap:anywhere;}
+        .c360-provider img {width:88px;height:88px;object-fit:cover;border-radius:50%;}
+        .c360-provider h2 {font-size:20px;font-weight:700;line-height:1.3;}
+        .c360-provider p {font-size:14px;line-height:1.5;}
+        .c360-provider-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;}
+        .c360-provider-actions a {padding:12px;border-radius:10px;min-height:44px;background:#102c40;color:white;}
+        .c360-provider-actions a:last-child {background:#e4f5f0;color:#102c40;}
+        .c360-provider a:focus-visible,.c360-provider button:focus-visible {outline:3px solid #138575;outline-offset:3px;}
+        #filter_form {padding:16px;border:1px solid #dce6eb;border-radius:16px;}
     </style>
 @endsection
 
 @section('content')
     {{-- Your Home For Health --}}
-    <div class="pt-14 border-b border-white-light mb-10 pb-10">
-        <h1 class="font-fira-sans font-semibold text-5xl text-center leading-10">{{ __('Your Home For') }} <span
-                class="text-primary">{{ __('Health') }}</span></h1>
+    <div class="c360-directory-hero">
+        <h1 class="font-fira-sans font-semibold text-5xl text-center leading-10">{{ __('Find your healthcare professional') }}</h1>
         <div class="p-5">
             <p class="font-fira-sans font-normal text-lg text-center leading-5 text-gray">
                 {{ __('Find Better. Appoint Better') }}</p>
@@ -35,14 +37,14 @@
                     <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </div>
-                    <input type="search" name="search_doctor" class="block p-2 pl-10 text-sm text-black-700 bg-white-50 border border-white-light 2xl:w-96 xmd:w-72 !sm:w-32 msm:w-40 h-12" placeholder="{{ __('Search Doctor...') }}">
+                    <input type="search" name="search_doctor" aria-label="{{ __('Search doctors') }}" class="block p-2 pl-10 text-sm text-black-700 bg-white-50 border border-white-light 2xl:w-96 xmd:w-72 !sm:w-32 msm:w-40 h-12" placeholder="{{ __('Search Doctor...') }}">
                 </div>
                 <div class="relative">
                     <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                         <i class="fa-solid fa-location-dot"></i>
                     </div>
                     <input type="hidden" name="from" value="js">
-                    <input type="search" onFocus="geolocate()" id="autocomplete"
+                    <input type="search" onFocus="geolocate()" id="autocomplete" aria-label="{{ __('Set your location') }}"
                         class="block p-2 pl-10 text-sm text-black-700 bg-white-50 border border-white-light 2xl:w-96 xmd:w-72 !sm:w-32 msm:w-40 h-12"
                         placeholder="{{ __('Set your location') }}">
                     <input type="hidden" name="doc_lat">
@@ -63,7 +65,7 @@
                         <div class="w-full">
                             <select name="sort_by"
                                 class="form-select appearance-none block w-full px-3 py-1.5 text-sm font-normal text-gray bg-white-50 bg-clip-padding bg-no-repeat border border-solid border-white-light transition ease-in-out m-0 focus:text-gray-700 focus:bg-white-50 focus:border-primary focus:outline-none"
-                                aria-label="Default select example">
+                                aria-label="{{ __('Sort doctors') }}">
                                 <option value="" selected>{{ __('Sort By') }}</option>
                                 <option value="rating">{{ __('Rating') }}</option>
                                 <option value="popular">{{ __('Popular') }}</option>
@@ -114,15 +116,9 @@
             </div>
 
             <div class="w-full">
-                @if (count($doctors['data']) > 0)
-                    <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 xlg:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-3 dispDoctor">
-                        @include('website.display_doctors', ['doctor' => $doctors])
-                    </div>
-                @else
-                    <div class="flex justify-center mt-10 font-fira-sans font-normal text-base text-gray">
-                        {{ __('No Data Available') }}
-                    </div>
-                @endif
+                <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 xlg:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-3 dispDoctor" aria-live="polite">
+                    @include('website.display_doctors', ['doctor' => $doctors])
+                </div>
             </div>
         </div>
         @if (count($doctors) > 0)
