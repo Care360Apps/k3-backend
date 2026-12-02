@@ -29,7 +29,7 @@
                 {{ __('Find Better. Appoint Better') }}</p>
         </div>
         {{-- Search bar --}}
-        <form action="{{ url('show-doctors') }}" id="searchForm" method="post">
+        <form id="searchForm" action="{{ url('show-doctors') }}" method="post" data-directory="dispDoctor" data-lat="doc_lat" data-lng="doc_lang" data-loading="{{ __('Searching…') }}" data-error="{{ __('Search failed. Please try again.') }}" data-location-ready="{{ __('Location selected. Select Search to find nearby services.') }}" data-location-error="{{ __('Location unavailable. You can still search by name.') }}" data-location-cleared="{{ __('Location cleared.') }}">
             @csrf
             <div class="flex justify-center 2xl:flex-row xl:flex-row xlg:flex-row lg:flex-row xmd:flex-row md:flex-row sm:flex-row msm:flex-col
                 xsm:flex-col xxsm:flex-col space-x-5 xmd:space-y-0 sm:space-y-0 sm:space-x-5 msm:space-x-0 xsm:space-x-0 xxsm:space-x-0 msm:p-5 msm:space-y-2 xsm:space-y-2 xsm:p-5 xxsm:space-y-2 xxsm:p-2">
@@ -43,17 +43,18 @@
                     <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                         <i class="fa-solid fa-location-dot"></i>
                     </div>
-                    <input type="hidden" name="from" value="js">
-                    <input type="search" onFocus="geolocate()" id="autocomplete" aria-label="{{ __('Set your location') }}"
-                        class="block p-2 pl-10 text-sm text-black-700 bg-white-50 border border-white-light 2xl:w-96 xmd:w-72 !sm:w-32 msm:w-40 h-12"
-                        placeholder="{{ __('Set your location') }}">
+                    
+                    <button type="button" id="directory-location" class="bg-white text-black rounded-lg px-8 py-3 min-h-12">{{ __('Use my location') }}</button>
+                    <button type="button" id="directory-clear-location" class="bg-white text-black rounded-lg px-3 py-3">{{ __('Clear') }}</button>
                     <input type="hidden" name="doc_lat">
                     <input type="hidden" name="doc_lang">
                 </div>
-                <button type="button" onclick="searchDoctor()" class="text-white bg-primary text-center px-6 py-2 text-base font-normal leading-5 font-fira-sans sm:w-32 msm:w-32 xsm:w-32 xxsm:w-32 h-12"><i
+                <button type="submit" class="text-white bg-primary text-center px-6 py-2 text-base font-normal leading-5 font-fira-sans sm:w-32 msm:w-32 xsm:w-32 xxsm:w-32 h-12"><i
                         class="fa-solid fa-magnifying-glass"></i> {{ __('Search') }}</button>
             </div>
         </form>
+    <p id="directory-location-status" role="status" class="text-center px-4 py-2">{{ __('Location is optional. Search by name without sharing your location.') }}</p>
+    <p id="directory-search-status" role="status" class="text-center px-4 py-2"></p>
     </div>
 
     <div class="xl:w-3/4 mx-auto">
@@ -121,21 +122,11 @@
                 </div>
             </div>
         </div>
-        @if (count($doctors) > 0)
-            @if ($doctors['current_page'] != $doctors['last_page'])
-                <div
-                    class="flex justify-center pt-8 pb-32 2xl:ml-64 xl:ml-72 xlg:ml-64 lg:ml-54 xmd:ml-44 sm:ml-20 xsm:ml-5 xxsm:ml-4">
-                    <div class="sm:py-3 md:py-0 msm:py-3 xsm:py-3 xxsm:py-3" id="">
-                        <button id="more-doctor" type="button"  class="text-sm font-normal font-fira-sans leading-4 md:text-sm text-primary border border-primary text-center py-3.5 px-6">{{ __('View More') }}</button>
-                    </div>
-                </div>
-            @endif
-        @else
-        @endif
-    </div>
+        <div class="text-center py-8">
+    <button id="more-doctor" type="button" @if($doctors['current_page'] >= $doctors['last_page']) hidden @endif class="text-sm text-primary border border-primary rounded-lg py-3 px-6">{{ __('View More') }}</button>
+</div>
+</div>
 @endsection
 @section('js')
-    <script src="https://maps.googleapis.com/maps/api/js?key={{ App\Models\Setting::first()->map_key }}&sensor=false&libraries=places">
-    </script>
-    <script src="{{ url('assets/js/doctor_list.js') }}"></script>
+<script src="{{ url('assets/js/care360-directory-search.js') }}"></script>
 @endsection

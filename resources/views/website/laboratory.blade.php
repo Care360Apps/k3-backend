@@ -26,26 +26,30 @@
     <div class="p-5">
         <p class="font-fira-sans font-normal text-lg text-center leading-5 text-gray">{{ __('Explore laboratories and available tests') }}</p>
     </div>
-    <form id="searchForm" method="post">
+    <form id="searchForm" action="{{ url('all-labs') }}" method="post" data-directory="dispLabs" data-lat="lab_lat" data-lng="lab_lang" data-loading="{{ __('Searching…') }}" data-error="{{ __('Search failed. Please try again.') }}" data-location-ready="{{ __('Location selected. Select Search to find nearby services.') }}" data-location-error="{{ __('Location unavailable. You can still search by name.') }}" data-location-cleared="{{ __('Location cleared.') }}">
+        @csrf
         <div class="flex justify-center  2xl:flex-row xl:flex-row xlg:flex-row lg:flex-row xmd:flex-row md:flex-row sm:flex-row msm:flex-col xsm:flex-col xxsm:flex-col space-x-5 xmd:space-y-0 sm:space-y-0 sm:space-x-5 msm:space-x-0 xsm:space-x-0 xxsm:space-x-0 msm:p-5 msm:space-y-2 xsm:space-y-2 xsm:p-5 xxsm:space-y-2 xxsm:p-2">
             <div class="relative">
                 <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </div>
-                <input type="search" name="search_val" id="default-search" aria-label="{{ __('Search laboratories') }}" class="block p-2 pl-10 text-sm border border-white-light 2xl:w-96 xmd:w-72 sm:w-40 h-12" placeholder="{{__('Search Laboratory...')}}" required>
+                <input type="search" name="search_val" id="default-search" aria-label="{{ __('Search laboratories') }}" class="block p-2 pl-10 text-sm border border-white-light 2xl:w-96 xmd:w-72 sm:w-40 h-12" placeholder="{{__('Search Laboratory...')}}">
             </div>
             <div class="relative">
                 <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-location-dot"></i>
                 </div>
-                <input type="search" name="address" id="autocomplete" aria-label="{{ __('Set your location') }}" onFocus="geolocate()" class="block p-2 pl-10 text-sm border border-white-light 2xl:w-96 xmd:w-72 sm:w-40 h-12" placeholder="{{__('Set your location')}}" required>
+                <button type="button" id="directory-location" class="bg-white text-black rounded-lg px-8 py-3 min-h-12">{{ __('Use my location') }}</button>
+                    <button type="button" id="directory-clear-location" class="bg-white text-black rounded-lg px-3 py-3">{{ __('Clear') }}</button>
                 <input type="hidden" name="lab_lat">
                 <input type="hidden" name="lab_lang">
             </div>
-            <input type="hidden" name="from" value="js">
-            <button type="button" onclick="labSearch()" class="text-white bg-primary text-center px-6 py-2 text-base font-normal leading-5 font-fira-sans sm:w-32 msm:w-32 xsm:w-32 xxsm:w-32 h-12"><i class="fa-solid fa-magnifying-glass"></i> {{__('Search')}}</button>
+            
+            <button type="submit" class="text-white bg-primary text-center px-6 py-2 text-base font-normal leading-5 font-fira-sans sm:w-32 msm:w-32 xsm:w-32 xxsm:w-32 h-12"><i class="fa-solid fa-magnifying-glass"></i> {{__('Search')}}</button>
         </div>
     </form>
+    <p id="directory-location-status" role="status" class="text-center px-4 py-2">{{ __('Location is optional. Search by name without sharing your location.') }}</p>
+    <p id="directory-search-status" role="status" class="text-center px-4 py-2"></p>
 </div>
 
 <div class="xl:w-3/4 mx-auto mb-16">
@@ -74,127 +78,12 @@
             </div>
         </div>
     </div>
-    {{-- view more --}}
-    @if (count($labs)>0)
-    @if ($labs['current_page'] != $labs['last_page'])
-    <div class="flex justify-center pt-8 pb-32 2xl:ml-64 xl:ml-72 xlg:ml-64 lg:ml-54 xmd:ml-44 sm:ml-20 xsm:ml-5 xxsm:ml-4">
-        <div class="sm:py-3 md:py-0 msm:py-3 xsm:py-3 xxsm:py-3" id="">
-            <button id="more-doctor" type="button" class="text-sm font-normal font-fira-sans leading-4 md:text-sm text-primary border border-primary text-center py-3.5 px-6">{{__('View More')}}</button>
-        </div>
-    </div>
-    @endif
-    @else
-    @endif
-
+    <div class="text-center py-8">
+    <button id="more-doctor" type="button" @if($labs['current_page'] >= $labs['last_page']) hidden @endif class="text-sm text-primary border border-primary rounded-lg py-3 px-6">{{ __('View More') }}</button>
+</div>
 </div>
 @endsection
 
 @section('js')
-
-<script src="https://maps.googleapis.com/maps/api/js?key={{ App\Models\Setting::first()->map_key }}&sensor=false&libraries=places">
-</script>
-<script>
-    $(document).ready(function() {
-        var page = 1;
-        $("#more-doctor").click(function() {
-            page++;
-            $.ajax({
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    },
-                    url: '?page=' + page,
-                    type: 'post',
-                })
-                .done(function(data) {
-                    if (data.meta.current_page == data.meta.last_page) {
-                        $('#more-doctor').hide();
-                    } else {
-                        $('#more-doctor').show();
-                    }
-                    $('.dispLabs').append(data.html);
-                })
-                .fail(function(jqXHR, ajaxOptions, throwError) {
-                    alert('Server error');
-                })
-        });
-
-        $("#filter_form").change(function() {
-            categories = [];
-            $('input[name="select_specialist"]:checked').each(function(i) {
-                if (categories.indexOf(this.value) === -1)
-                    categories.push(this.value);
-            });
-            $.ajax({
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                type: "POST",
-                data: {
-                    category: categories,
-                    from: 'js',
-                    lab_lat: $('input[name=lab_lat]').val(),
-                    lab_lang: $('input[name=lab_lang]').val(),
-                    search_val: $('input[name=search_val]').val(),
-                },
-                url: "{{url('/all-labs')}}",
-                success: function(result) {
-                    $('.dispLabs').html('');
-                    $('.dispLabs').append(result.html);
-                    $('#more-doctor').hide();
-                },
-                error: function(err) {
-
-                }
-            });
-        });
-    });
-
-    function geolocate() {
-        var autocomplete = new google.maps.places.Autocomplete(
-            /** @type {HTMLInputElement} */
-            (document.getElementById('autocomplete')), {
-                types: ['geocode']
-            });
-        google.maps.event.addListener(autocomplete, 'place_changed', function() {
-            var lat = autocomplete.getPlace().geometry.location.lat();
-            var lang = autocomplete.getPlace().geometry.location.lng();
-            $('input[name=lab_lat]').val(lat);
-            $('input[name=lab_lang]').val(lang);
-        });
-    }
-
-    function labSearch() {
-        var categories = [];
-        $('input[name="select_specialist"]:checked').each(function(i) {
-            if (categories.indexOf(this.value) === -1)
-                categories.push(this.value);
-        });
-        var lab_lat = $('input[name=lab_lat]').val();
-        var lab_lang = $('input[name=lab_lang]').val();
-        var search_val = $('input[name=search_val]').val();
-        $.ajax({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            },
-            url: "{{url('/all-labs')}}",
-            type: 'post',
-            data: {
-                category: categories,
-                from: 'js',
-                lab_lat: lab_lat,
-                lab_lang: lab_lang,
-                search_val: search_val,
-            },
-            success: function(result) {
-                $('.dispLabs').html('');
-                $('.dispLabs').append(result.html);
-                $("#more-doctor").hide();
-            },
-            error: function(err) {
-
-            }
-        });
-    }
-</script>
-
+<script src="{{ url('assets/js/care360-directory-search.js') }}"></script>
 @endsection
