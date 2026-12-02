@@ -285,6 +285,7 @@ class WebsiteController extends Controller
     {
         if (auth()->check()) {
             $user_id = auth()->user()->id;
+            abort_unless(Doctor::whereStatus(1)->where('is_approved', 1)->where('is_filled', 1)->whereSubscriptionStatus(1)->whereKey($doctor_id)->exists(), 404);
             $faviroute = Faviroute::where([['user_id', $user_id], ['doctor_id', $doctor_id]])->first();
             if (! $faviroute) {
                 $data = [];
@@ -292,11 +293,11 @@ class WebsiteController extends Controller
                 $data['doctor_id'] = $doctor_id;
                 Faviroute::create($data);
 
-                return response(['success' => true, 'msg' => __('Added to favorites..!!')]);
+                return response(['success' => true, 'saved' => true, 'msg' => __('Added to favorites..!!')]);
             } else {
                 $faviroute->delete();
 
-                return response(['success' => true, 'msg' => __('Removed from favorites..!!')]);
+                return response(['success' => true, 'saved' => false, 'msg' => __('Removed from favorites..!!')]);
             }
         } else {
             return response(['success' => false, 'msg' => __('Login Required.')]);
@@ -531,7 +532,7 @@ class WebsiteController extends Controller
     public function pharmacyDetails($id, $name)
     {
         $dayname = Carbon::now(env('timezone'))->format('l');
-        $pharmacy = Pharmacy::find($id);
+        $pharmacy = Pharmacy::whereStatus(1)->findOrFail($id);
         $workingHours = PharmacyWorkingHour::where([['pharmacy_id', $pharmacy['id']], ['day_index', $dayname]])->first()->period_list;
         $pharmacy['openTime'] = json_decode($workingHours)[0]->start_time;
         $today_date[] = Carbon::now(env('timezone'))->format('M d, Y');
@@ -549,7 +550,7 @@ class WebsiteController extends Controller
 
     public function pharmacyProduct(Request $request, $id, $name)
     {
-        $pharmacy = Pharmacy::find($id);
+        $pharmacy = Pharmacy::whereStatus(1)->findOrFail($id);
         $categories = MedicineCategory::whereStatus(1)->orderBy('id', 'DESC')->get();
         $currency = Setting::first()->currency_symbol;
         $medicine = Medicine::where('pharmacy_id', $id);
@@ -688,7 +689,7 @@ class WebsiteController extends Controller
 
     public function labTest($id, $name)
     {
-        $lab = Lab::find($id);
+        $lab = Lab::whereStatus(1)->findOrFail($id);
         $pathologyCategories = PathologyCategory::where('status', 1)->get();
         $doctors = Doctor::whereStatus(1)->get();
         $date = Carbon::now(env('timezone'))->format('Y-m-d');
@@ -1111,7 +1112,7 @@ class WebsiteController extends Controller
 
     public function singleBlog($id, $name)
     {
-        $blog = Blog::find($id);
+        $blog = Blog::where('status', 1)->findOrFail($id);
 
         return view('website.our_blog_single', compact('blog'));
     }
