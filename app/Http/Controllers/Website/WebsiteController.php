@@ -231,10 +231,10 @@ class WebsiteController extends Controller
             $reqData = $request->all();
             switch ($reqData['sort_by']) {
                 case 'rating':
-                    $doctorQuery = $doctorQuery->sortByDesc('rate');
+                    $doctorQuery = $doctorQuery->orderByDesc('rate');
                     break;
                 case 'latest':
-                    $doctorQuery = $doctorQuery->sortByDesc('id');
+                    $doctorQuery = $doctorQuery->orderByDesc('id');
                     break;
                 case 'popular':
                     $doctorQuery = $doctorQuery->where('is_popular', 1);
