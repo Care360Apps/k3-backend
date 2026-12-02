@@ -110,6 +110,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::get('/', [WebsiteController::class, 'index']);
+    Route::get('/workforce', [\App\Http\Controllers\WorkforcePilotController::class, 'landing'])->middleware('throttle:60,1')->name('website.workforce');
     Route::get('/hospitals', [\App\Http\Controllers\FacilityDirectoryController::class, 'hospitals'])->middleware('throttle:60,1')->name('website.hospitals');
     Route::any('/show-doctors', [WebsiteController::class, 'doctor']);
     Route::get('/doctor-profile/{id}/{name}', [WebsiteController::class, 'doctor_profile']);
