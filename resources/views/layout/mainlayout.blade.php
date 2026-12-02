@@ -5,11 +5,20 @@
     @php
     $setting = App\Models\Setting::first();
     @endphp
-    @if (isset($title))
-    <title>{{ $title }} - {{ $setting->business_name }}</title>
+    @php $seo = \App\Support\PublicWebsiteSeo::metadata(request()); @endphp
+    <title>{{ $seo['title'] ?? $title ?? __('Care360') }}{{ isset($seo) || isset($title) ? ' | Care360' : '' }}</title>
+    @if($seo)
+    <meta name="description" content="{{ $seo['description'] }}">
+    <link rel="canonical" href="{{ $seo['canonical'] }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Care360">
+    <meta property="og:title" content="{{ $seo['title'] }}">
+    <meta property="og:description" content="{{ $seo['description'] }}">
+    <meta property="og:url" content="{{ $seo['canonical'] }}">
     @else
-    <title>{{ $setting->business_name }}</title>
+    <meta name="robots" content="noindex, nofollow">
     @endif
+    <meta name="theme-color" content="#102c40">
     <link rel="shortcut icon" type="image/x-icon" href="{{$setting->favicon}}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +29,7 @@
 
     <link rel="stylesheet" href="{{url('assets/plugins/fancybox/jquery.fancybox.min.css')}}">
     <link rel="stylesheet" type="text/css" href="{{asset('assets_admin/css/select2.min.css')}}">
-    <link href="https://cdn.jsdelivr.net/npm/tw-elements/dist/css/index.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tw-elements/dist/css/index.min.css" />
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.6.3/flowbite.min.css" rel="stylesheet" />
     <link href="{{asset('assets/css/style.css')}}" rel="stylesheet">

@@ -110,6 +110,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::get('/', [WebsiteController::class, 'index']);
+    Route::get('/sitemap.xml', [\App\Http\Controllers\Website\SitemapController::class, 'index'])->middleware('throttle:60,1')->name('website.sitemap');
     Route::view('/patient', 'website.platform', ['platform' => 'patient'])->name('website.patient');
     Route::view('/plus', 'website.platform', ['platform' => 'plus'])->name('website.plus');
     Route::get('/workforce', [\App\Http\Controllers\WorkforcePilotController::class, 'landing'])->middleware('throttle:60,1')->name('website.workforce');
