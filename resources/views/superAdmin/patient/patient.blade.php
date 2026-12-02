@@ -18,7 +18,10 @@
                 @include('superAdmin.auth.exportButtons')
                 <div class="d-flex justify-content-end">
                     @role('super admin')
-                        <a href="{{ url('logout_all_patients') }}" class="px-4">{{ __('Logout All') }}</a>
+                        <form method="POST" action="{{ url('logout_all_patients') }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="px-4" onclick="return confirm('{{ __('Are you sure you want to logout all patients?') }}')" style="background:none;border:0;cursor:pointer;padding:0">{{ __('Logout All') }}</button>
+</form>
                     @endrole
                     @can('patient_add')
                         <a href="{{ url('patient/create') }}">{{__("Add New") }}</a>
@@ -86,12 +89,18 @@
                                             onclick="deleteData('patient',{{ $user->id }})">
                                             <i class="far fa-trash-alt"></i>
                                         </a>
-                                        <a href="{{route('loginAsPatient', $user->id)}}" data-toggle="tooltip" data-placement="top" title="{{__('Login as')}}">
+                                        <form method="POST" action="{{route('loginAsPatient', $user->id)}}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" data-toggle="tooltip" data-placement="top" title="{{__('Login as')}}" onclick="return confirm('{{ __('Switch to this account?') }}')" style="background:none;border:0;cursor:pointer;padding:0">
                                             <i class="fas fa-sign-in-alt"></i>
-                                        </a>
-                                        <a href="{{route('logoutUser', $user->id)}}" data-toggle="tooltip" data-placement="top" title="{{__('Logout')}}" onclick="return confirm('{{__('Are you sure you want to logout this user?')}}')">
+                                        </button>
+</form>
+                                        <form method="POST" action="{{route('logoutUser', $user->id)}}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" data-toggle="tooltip" data-placement="top" title="{{__('Logout')}}" onclick="return confirm('{{__('Are you sure you want to logout this user?')}}')" style="background:none;border:0;cursor:pointer;padding:0">
                                             <i class="fas fa-sign-out-alt text-danger"></i>
-                                        </a>
+                                        </button>
+</form>
                                         @endcan
                                         @if (auth()->user()->hasRole('doctor'))
                                         <a href="{{ url('create_appointment/'.$user->id) }}" data-toggle="tooltip"
