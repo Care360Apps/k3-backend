@@ -384,7 +384,8 @@
                         <input type="text" name="payment_reference" class="form-control rounded-lg" required maxlength="255" placeholder="{{ __('e.g. bank transfer ref') }}">
                         <div class="mt-3">
                             <label><input type="checkbox" name="external_payment_confirmed" value="1" required> {{ __('I have independently verified the external transfer, recipient and exact amount.') }}</label>
-                            <p class="small text-muted">{{ __('This records an existing payment; it does not send money. Pharmacy, lab and unreconciled legacy requests require separate reconciliation.') }}</p>
+                            <label class="d-block"><input type="checkbox" name="facility_fulfillment_confirmed" value="1"> {{ __('For pharmacy or laboratory payouts: I independently verified fulfillment, refunds and settlement evidence.') }}</label>
+                            <p class="small text-muted">{{ __('This records an existing payment; it does not send money. Unreconciled legacy requests remain restricted.') }}</p>
                         </div>
                     </div>
                     <div class="form-group mb-0">

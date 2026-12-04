@@ -365,18 +365,9 @@ class PharmacyController extends Controller
 
     // ─── Withdrawal ──────────────────────────────────────────────────────────
 
-    private function pharmacyAvailableBalance(Pharmacy $pharmacy): float
+    private function pharmacyAvailableBalance(Pharmacy $pharmacy): ?float
     {
-        $totalEarned = (float) PharmacySettle::where('pharmacy_id', $pharmacy->id)->sum('pharmacy_amount');
-        $reserved = (float) WithdrawalRequest::where('holder_type', WithdrawalRequest::HOLDER_PHARMACY)
-            ->where('holder_id', $pharmacy->id)
-            ->whereIn('status', [
-                WithdrawalRequest::STATUS_PENDING,
-                WithdrawalRequest::STATUS_APPROVED,
-                WithdrawalRequest::STATUS_PAID,
-            ])
-            ->sum('amount');
-        return max(0.0, $totalEarned - $reserved);
+        return (new \App\Services\FacilityWithdrawalAllocation())->available('pharmacy', (int) $pharmacy->id);
     }
 
     public function withdrawalIndex()
@@ -396,13 +387,17 @@ class PharmacyController extends Controller
     public function withdrawalStore(Request $request)
     {
         $request->validate(['amount' => 'required|numeric|min:1']);
-        $pharmacy = Pharmacy::where('user_id', auth()->user()->id)->first();
+        $minor = (new \App\Services\ProfessionalWithdrawalBalance())->minor($request->amount);
+        if ($minor === null || $minor < 100) return redirect()->back()->with('error','Enter a valid currency amount.');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+        $pharmacy = Pharmacy::where('user_id', auth()->id())->where('status',1)->lockForUpdate()->firstOrFail();
         $payoutAccount = PayoutAccount::where('holder_type', PayoutAccount::HOLDER_PHARMACY)
             ->where('holder_id', $pharmacy->id)->first();
         if (! $payoutAccount) {
             return redirect()->back()->with('error', 'Please add your payout account before requesting a withdrawal.');
         }
         $available = $this->pharmacyAvailableBalance($pharmacy);
+        if ($available === null) return redirect()->back()->with('error','Balance requires reconciliation.');
         if ((float) $request->amount > $available) {
             return redirect()->back()->with('error', 'Requested amount exceeds your available balance.');
         }
@@ -416,6 +411,7 @@ class PharmacyController extends Controller
             'status'                => WithdrawalRequest::STATUS_PENDING,
         ]);
         return redirect()->back()->with('status', 'Withdrawal request submitted successfully.');
+        });
     }
 
     public function payoutAccountUpdate(Request $request)
