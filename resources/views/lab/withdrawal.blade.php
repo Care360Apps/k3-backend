@@ -26,7 +26,7 @@
             {{-- Available Balance --}}
             <div class="wd-balance-card mb-4">
                 <div class="wd-balance-label">Available Balance</div>
-                <div class="wd-balance-amount">{{ $currency }}{{ number_format($availableBalance, 2) }}</div>
+                <div class="wd-balance-amount">{{ $availableBalance === null ? 'Unavailable — reconciliation required' : $currency.number_format($availableBalance, 2) }}</div>
                 <div class="wd-balance-note">Minimum withdrawal: {{ $currency }}1.00</div>
                 <div class="wd-wallet-icon"><i class="fas fa-wallet"></i></div>
             </div>
@@ -77,6 +77,8 @@
                         <div class="alert alert-warning rounded-xl border-0 small mb-0">
                             <i class="fas fa-info-circle mr-1"></i> Add a payout account above before requesting a withdrawal.
                         </div>
+                    @elseif ($availableBalance === null)
+                        <p>Withdrawal balance requires reconciliation before requests can be submitted.</p>
                     @elseif ($availableBalance <= 0)
                         <div class="alert alert-info rounded-xl border-0 small mb-0">
                             <i class="fas fa-info-circle mr-1"></i> No balance available for withdrawal yet.
