@@ -9,6 +9,9 @@
     ])
 
     <div class="section-body">
+        @isset($ledgerSummary)
+            @include('layout.partials.withdrawal_ledger_summary')
+        @endisset
         <div class="card">
             <div class="card-header">
                 <h4>{{__('Settlements')}}</h4>
@@ -25,7 +28,7 @@
                                 <th>{{__('Report count')}}</th>
                                 <th>{{__('Admin Earning')}}</th>
                                 <th>{{__('Lab earning')}}</th>
-                                <th>{{__('Settles amount')}}</th>
+                                <th>{{__('Legacy balance (unreconciled)')}}</th>
                                 <th>{{__('view')}}</th>
                             </tr>
                         </thead>

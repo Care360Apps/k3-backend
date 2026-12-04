@@ -231,19 +231,35 @@ class LabSettingController extends Controller
             array_push($settels, $value);
         }
 
-        return view('superAdmin.lab.commission', compact('lab', 'currency', 'settels'));
+        $ledgerSummary = (new \App\Services\WithdrawalLedgerSummary())->forHolder('lab', (int) $lab->id);
+        return view('superAdmin.lab.commission', compact('lab', 'currency', 'settels', 'ledgerSummary'));
     }
 
     public function show_lab_settalement(Request $request)
     {
-        $duration = explode(' - ', $request->duration);
-        $currency = Setting::first()->currency_symbol;
-        $settle = LabSettle::where('created_at', '>=', $duration[0].' 00.00.00')->where('created_at', '<=', $duration[1].' 23.59.59')->get();
-        foreach ($settle as $s) {
-            $s->date = $s->created_at->toDateString();
+        abort_unless(auth()->user() && (int) auth()->user()->status === 1, 403);
+        $duration = explode(' - ', (string) $request->input('duration'));
+        abort_unless(count($duration) === 2, 422);
+        $range = validator(['start'=>$duration[0], 'end'=>$duration[1]], [
+            'start'=>'required|date_format:Y-m-d',
+            'end'=>'required|date_format:Y-m-d|after_or_equal:start',
+        ])->validate();
+        $start = \Carbon\Carbon::parse($range['start'])->startOfDay();
+        $end = \Carbon\Carbon::parse($range['end'])->endOfDay();
+        abort_if($start->diffInDays($end) > 366, 422);
+        $query = LabSettle::whereBetween('created_at', [$start, $end]);
+        if (! auth()->user()->hasRole('super admin')) {
+            abort_unless(auth()->user()->hasRole('laboratory'), 403);
+            $holder = Lab::where('user_id', auth()->id())->where('status', 1)->first();
+            abort_unless($holder, 403);
+            $query->where('lab_id', $holder->id);
         }
-
-        return response(['success' => true, 'data' => $settle, 'currency' => $currency]);
+        $settle = $query->orderBy('id')->limit(1000)->get();
+        foreach ($settle as $row) {
+            $row->date = $row->created_at->toDateString();
+        }
+        return response(['success'=>true, 'data'=>$settle, 'currency'=>Setting::first()->currency_symbol,
+            'legacy_reporting'=>true, 'limit'=>1000]);
     }
 
     public function lab_timeslot()
