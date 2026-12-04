@@ -20,6 +20,7 @@ final class MedicineOrderIdempotency
             'receipt'=>hash('sha256',(string) $request->payment_token),
             'expected_total'=>(string) $request->expected_total,
             'pdf'=>$request->hasFile('pdf') ? hash_file('sha256',$request->file('pdf')->getRealPath()) : null,
+            ...($request->filled('prescription_upload_id') ? ['prescription_upload_id'=>strtolower((string) $request->prescription_upload_id)] : []),
         ],JSON_THROW_ON_ERROR));
     }
 
