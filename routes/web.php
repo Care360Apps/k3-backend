@@ -416,7 +416,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('show_settalement', [AppointmentController::class, 'show_settlement']);
 
         Route::get('withdrawal_requests', [WithdrawalRequestController::class, 'index'])->name('withdrawal_requests.index');
-        Route::get('withdrawal_requests/{id}/approve', [WithdrawalRequestController::class, 'approve'])->name('withdrawal_requests.approve');
+        Route::post('withdrawal_requests/{id}/approve', [WithdrawalRequestController::class, 'approve'])->name('withdrawal_requests.approve');
         Route::post('withdrawal_requests/{id}/reject', [WithdrawalRequestController::class, 'reject'])->name('withdrawal_requests.reject');
         Route::post('withdrawal_requests/{id}/mark-as-paid', [WithdrawalRequestController::class, 'markAsPaid'])->name('withdrawal_requests.mark_as_paid');
 
