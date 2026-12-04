@@ -249,6 +249,7 @@ class LabSettingController extends Controller
         abort_if($start->diffInDays($end) > 366, 422);
         $query = LabSettle::whereBetween('created_at', [$start, $end]);
         if (! auth()->user()->hasRole('super admin')) {
+            abort_unless(auth()->user()->hasRole('laboratory'), 403);
             $holder = Lab::where('user_id', auth()->id())->where('status', 1)->first();
             abort_unless($holder, 403);
             $query->where('lab_id', $holder->id);
