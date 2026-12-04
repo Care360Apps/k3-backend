@@ -3,16 +3,10 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Lab;
-use App\Models\LabSettle;
-use App\Models\Pharmacy;
-use App\Models\PharmacySettle;
-use App\Models\Doctor;
-use App\Models\Settle;
+use App\Services\ProfessionalWithdrawalAllocation;
 use App\Models\Setting;
 use App\Models\WithdrawalRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class WithdrawalRequestController extends Controller
@@ -20,7 +14,7 @@ class WithdrawalRequestController extends Controller
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            abort_unless(auth()->user()?->hasRole('super admin'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+            abort_unless(auth()->user()?->hasRole('super admin') && (int) auth()->user()->status === 1, Response::HTTP_FORBIDDEN, '403 Forbidden');
 
             return $next($request);
         });
@@ -54,71 +48,40 @@ class WithdrawalRequestController extends Controller
 
     public function approve(int $id)
     {
-        $wr = WithdrawalRequest::findOrFail($id);
-        if ($wr->status !== WithdrawalRequest::STATUS_PENDING) {
-            return redirect()->route('withdrawal_requests.index')
-                ->with('error', __('Request cannot be approved.'));
-        }
-        $wr->update([
-            'status' => WithdrawalRequest::STATUS_APPROVED,
-            'approved_by' => auth()->id(),
-        ]);
-        return redirect()->route('withdrawal_requests.index')
-            ->with('status', __('Withdrawal request approved.'));
+        $changed = WithdrawalRequest::whereKey($id)->where('status', WithdrawalRequest::STATUS_PENDING)
+            ->update(['status'=>WithdrawalRequest::STATUS_APPROVED,'approved_by'=>auth()->id()]);
+        return redirect()->route('withdrawal_requests.index')->with(
+            $changed ? 'status' : 'error',
+            $changed ? __('Withdrawal request approved.') : __('Request cannot be approved.')
+        );
     }
 
     public function reject(Request $request, int $id)
     {
-        $request->validate(['rejected_reason' => 'nullable|string|max:500']);
-        $wr = WithdrawalRequest::findOrFail($id);
-        if ($wr->status !== WithdrawalRequest::STATUS_PENDING) {
-            return redirect()->route('withdrawal_requests.index')
-                ->with('error', __('Request cannot be rejected.'));
-        }
-        $wr->update([
-            'status' => WithdrawalRequest::STATUS_REJECTED,
-            'rejected_reason' => $request->rejected_reason,
-            'approved_by' => auth()->id(),
-        ]);
-        return redirect()->route('withdrawal_requests.index')
-            ->with('status', __('Withdrawal request rejected.'));
+        $request->validate(['rejected_reason'=>'nullable|string|max:500']);
+        $changed = WithdrawalRequest::whereKey($id)->where('status', WithdrawalRequest::STATUS_PENDING)
+            ->update(['status'=>WithdrawalRequest::STATUS_REJECTED,'rejected_reason'=>$request->rejected_reason,'approved_by'=>auth()->id()]);
+        return redirect()->route('withdrawal_requests.index')->with(
+            $changed ? 'status' : 'error',
+            $changed ? __('Withdrawal request rejected.') : __('Request cannot be rejected.')
+        );
     }
 
     public function markAsPaid(Request $request, int $id)
     {
-        $request->validate([
-            'payment_reference' => 'nullable|string|max:255',
-            'notes' => 'nullable|string|max:500',
+        $validated = $request->validate([
+            'payment_reference'=>'required|string|max:255',
+            'notes'=>'nullable|string|max:500',
+            'external_payment_confirmed'=>'accepted',
         ]);
-        $wr = WithdrawalRequest::findOrFail($id);
-        if ($wr->status !== WithdrawalRequest::STATUS_APPROVED) {
-            return redirect()->route('withdrawal_requests.index')
-                ->with('error', __('Only approved requests can be marked as paid.'));
+        try {
+            (new ProfessionalWithdrawalAllocation())->record($id, $validated['payment_reference'], $validated['notes'] ?? null, (int) auth()->id());
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            return redirect()->route('withdrawal_requests.index')->with('error', __('Withdrawal requires reconciliation or is no longer eligible.'));
+        } catch (\Illuminate\Database\QueryException $error) {
+            logger()->warning('Withdrawal payment allocation could not be recorded.');
+            return redirect()->route('withdrawal_requests.index')->with('error', __('Payment record not confirmed. Reconcile the external transfer before retrying.'));
         }
-
-        DB::transaction(function () use ($wr, $request) {
-            $wr->update([
-                'status' => WithdrawalRequest::STATUS_PAID,
-                'paid_at' => now(),
-                'payment_reference' => $request->payment_reference,
-                'notes' => $request->notes,
-            ]);
-
-            $holderType = $wr->holder_type;
-            $holderId = $wr->holder_id;
-
-            if ($holderType === WithdrawalRequest::HOLDER_DOCTOR || $holderType === WithdrawalRequest::HOLDER_PROVIDER) {
-                Settle::where('doctor_id', $holderId)->where('doctor_status', 0)->update(['doctor_status' => 1]);
-            }
-            if ($holderType === WithdrawalRequest::HOLDER_PHARMACY) {
-                PharmacySettle::where('pharmacy_id', $holderId)->where('pharmacy_status', 0)->update(['pharmacy_status' => 1]);
-            }
-            if ($holderType === WithdrawalRequest::HOLDER_LAB) {
-                LabSettle::where('lab_id', $holderId)->where('lab_status', 0)->update(['lab_status' => 1]);
-            }
-        });
-
-        return redirect()->route('withdrawal_requests.index')
-            ->with('status', __('Withdrawal marked as paid.'));
+        return redirect()->route('withdrawal_requests.index')->with('status', __('Verified external payment recorded.'));
     }
 }
