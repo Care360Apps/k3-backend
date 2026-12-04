@@ -792,42 +792,52 @@ class DoctorApiController extends Controller
         $request->validate([
             'amount' => 'bail|required|numeric|min:1',
         ]);
-        $doctor = Doctor::where('user_id', auth()->user()->id)->first();
-        if (! $doctor) {
-            return response(['success' => false, 'msg' => 'Doctor/Provider not found.']);
+        $amount = (float) $request->amount;
+        if (! is_finite($amount) || abs($amount - round($amount, 2)) > 0.0000001) {
+            throw ValidationException::withMessages(['amount' => 'Enter a valid amount with at most two decimal places.']);
         }
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $doctor = Doctor::where('user_id', auth()->id())
+                ->where('status', 1)->where('is_approved', 1)->lockForUpdate()->first();
+            if (! $doctor) {
+                return response(['success' => false, 'msg' => 'Doctor/Provider not found.']);
+            }
 
-        $availableBalance = $this->computeAvailableBalance($doctor);
-        if ((float) $request->amount > $availableBalance) {
-            return response(['success' => false, 'msg' => 'Withdrawal amount exceeds available balance.'], 422);
-        }
+            $availableBalance = $this->computeAvailableBalance($doctor);
+            if ($availableBalance === null) {
+                return response(['success' => false, 'msg' => 'Withdrawal balance requires reconciliation.'], 422);
+            }
+            if ((float) $request->amount > $availableBalance) {
+                return response(['success' => false, 'msg' => 'Withdrawal amount exceeds available balance.'], 422);
+            }
 
-        $holderType = ($doctor->user_role === 'provider') ? WithdrawalRequest::HOLDER_PROVIDER : WithdrawalRequest::HOLDER_DOCTOR;
+            $holderType = ($doctor->user_role === 'provider') ? WithdrawalRequest::HOLDER_PROVIDER : WithdrawalRequest::HOLDER_DOCTOR;
 
-        // Snapshot the payout account details at time of request
-        $payoutAccount = null;
-        if (Schema::hasTable('payout_accounts')) {
-            $payoutHolderType = ($doctor->user_role === 'provider') ? PayoutAccount::HOLDER_PROVIDER : PayoutAccount::HOLDER_DOCTOR;
-            $payoutAccount = PayoutAccount::where('holder_type', $payoutHolderType)
-                ->where('holder_id', $doctor->id)
-                ->first();
-        }
+            // Snapshot the payout account details at time of request
+            $payoutAccount = null;
+            if (Schema::hasTable('payout_accounts')) {
+                $payoutHolderType = ($doctor->user_role === 'provider') ? PayoutAccount::HOLDER_PROVIDER : PayoutAccount::HOLDER_DOCTOR;
+                $payoutAccount = PayoutAccount::where('holder_type', $payoutHolderType)
+                    ->where('holder_id', $doctor->id)
+                    ->first();
+            }
 
-        if (! $payoutAccount) {
-            return response(['success' => false, 'msg' => 'Please add your payout account details before requesting a withdrawal.'], 422);
-        }
+            if (! $payoutAccount) {
+                return response(['success' => false, 'msg' => 'Please add your payout account details before requesting a withdrawal.'], 422);
+            }
 
-        $wr = WithdrawalRequest::create([
-            'holder_type' => $holderType,
-            'holder_id' => $doctor->id,
-            'amount' => $request->amount,
-            'payout_account_name' => $payoutAccount->account_name,
-            'payout_account_number' => $payoutAccount->account_number,
-            'payout_bank_name' => $payoutAccount->bank_name,
-            'status' => WithdrawalRequest::STATUS_PENDING,
-        ]);
+            $wr = WithdrawalRequest::create([
+                'holder_type' => $holderType,
+                'holder_id' => $doctor->id,
+                'amount' => $request->amount,
+                'payout_account_name' => $payoutAccount->account_name,
+                'payout_account_number' => $payoutAccount->account_number,
+                'payout_bank_name' => $payoutAccount->bank_name,
+                'status' => WithdrawalRequest::STATUS_PENDING,
+            ]);
 
-        return response(['success' => true, 'msg' => 'Withdrawal request submitted.', 'data' => ['id' => $wr->id]]);
+            return response(['success' => true, 'msg' => 'Withdrawal request submitted.', 'data' => ['id' => $wr->id]]);
+        });
     }
 
     public function apiPayoutAccountShow()
@@ -1237,32 +1247,9 @@ class DoctorApiController extends Controller
         return response()->json(['success' => true, 'message' => 'Notification request accepted']);
     }
 
-    private function computeAvailableBalance(Doctor $doctor): float
+    private function computeAvailableBalance(Doctor $doctor): ?float
     {
-        $holderType = ($doctor->user_role === 'provider')
-            ? WithdrawalRequest::HOLDER_PROVIDER
-            : WithdrawalRequest::HOLDER_DOCTOR;
-
-        if ($doctor->based_on == 'commission') {
-            // Count earnings from all non-cancelled appointments (approve = confirmed/paid, complete = done)
-            $totalEarned = (float) Appointment::where('doctor_id', $doctor->id)
-                ->whereNotIn('appointment_status', ['cancel', 'CANCELED', 'cancelled'])
-                ->sum('doctor_commission');
-        } else {
-            $totalEarned = (float) DoctorSubscription::where('doctor_id', $doctor->id)
-                ->where('payment_status', 1)
-                ->sum('amount');
-        }
-
-        $reservedAmount = (float) WithdrawalRequest::where('holder_type', $holderType)
-            ->where('holder_id', $doctor->id)
-            ->whereIn('status', [
-                WithdrawalRequest::STATUS_PENDING,
-                WithdrawalRequest::STATUS_APPROVED,
-                WithdrawalRequest::STATUS_PAID,
-            ])
-            ->sum('amount');
-
-        return max(0.0, $totalEarned - $reservedAmount);
+        return (new \App\Services\ProfessionalWithdrawalBalance())->available($doctor);
     }
+
 }
