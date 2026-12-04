@@ -107,25 +107,34 @@ class AppointmentController extends Controller
             array_push($settels, $value);
         }
 
-        return view('superAdmin.appointment.commission', compact('doctor', 'appointments', 'currency', 'settels'));
+        $ledgerSummary = (new \App\Services\WithdrawalLedgerSummary())->forHolder((new \App\Services\ProfessionalWithdrawalBalance())->holderType($doctor), (int) $doctor->id);
+        return view('superAdmin.appointment.commission', compact('doctor', 'appointments', 'currency', 'settels', 'ledgerSummary'));
     }
 
     public function show_settlement(Request $request)
     {
-        $duration = explode(' - ', $request->duration);
-        $currency = Setting::first()->currency_symbol;
-        abort_if(count($duration) !== 2, Response::HTTP_UNPROCESSABLE_ENTITY);
-        $query = Settle::where('created_at', '>=', $duration[0].' 00.00.00')->where('created_at', '<=', $duration[1].' 23.59.59');
+        abort_unless(auth()->user() && (int) auth()->user()->status === 1, 403);
+        $duration = explode(' - ', (string) $request->input('duration'));
+        abort_unless(count($duration) === 2, 422);
+        $range = validator(['start'=>$duration[0], 'end'=>$duration[1]], [
+            'start'=>'required|date_format:Y-m-d',
+            'end'=>'required|date_format:Y-m-d|after_or_equal:start',
+        ])->validate();
+        $start = \Carbon\Carbon::parse($range['start'])->startOfDay();
+        $end = \Carbon\Carbon::parse($range['end'])->endOfDay();
+        abort_if($start->diffInDays($end) > 366, 422);
+        $query = Settle::whereBetween('created_at', [$start, $end]);
         if (! auth()->user()->hasRole('super admin')) {
-            abort_if(Gate::denies('commission_details'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-            $query->where('doctor_id', Doctor::where('user_id', auth()->id())->value('id'));
+            $holder = Doctor::where('user_id', auth()->id())->where('status', 1)->first();
+            abort_unless($holder, 403);
+            $query->where('doctor_id', $holder->id);
         }
-        $settle = $query->get();
-        foreach ($settle as $s) {
-            $s->date = $s->created_at->toDateString();
+        $settle = $query->orderBy('id')->limit(1000)->get();
+        foreach ($settle as $row) {
+            $row->date = $row->created_at->toDateString();
         }
-
-        return response(['success' => true, 'data' => $settle, 'currency' => $currency]);
+        return response(['success'=>true, 'data'=>$settle, 'currency'=>Setting::first()->currency_symbol,
+            'legacy_reporting'=>true, 'limit'=>1000]);
     }
 
     /**
