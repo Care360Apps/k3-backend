@@ -7,9 +7,12 @@
             'title' => __('pharmacy Finance'),
         ])
 
+        @isset($ledgerSummary)
+            @include('layout.partials.withdrawal_ledger_summary')
+        @endisset
         <div class="card">
             <div class="card-header d-flex justify-content-between">
-                <strong>{{__('Last 7 days earning')}}</strong>
+                <strong>{{__('Last 7 days recorded activity')}}</strong>
                 @include('superAdmin.auth.exportButtons')
             </div>
             <div class="card-body">
@@ -56,7 +59,7 @@
                                 <th>{{__('Order count')}}</th>
                                 <th>{{__('Admin Earning')}}</th>
                                 <th>{{__('Pharmacy earning')}}</th>
-                                <th>{{__('Settles amount')}}</th>
+                                <th>{{__('Legacy balance (unreconciled)')}}</th>
                                 <th>{{__('view')}}</th>
                             </tr>
                         </thead>
