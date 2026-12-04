@@ -59,7 +59,11 @@ $checks = [
         str_contains($lab, 'DB::transaction(function () use ($data, $lab)')
         && str_contains($lab, "->claim(\n                \$data, 'lab'"),
     'Medicine stock and receipt claim share existing transaction' =>
-        str_contains($medicine, 'DB::transaction(function () use ($data, $order)')
+        str_contains($medicine, 'DB::transaction(function () use ($data, $order, $request, $key, $fingerprint, $userId, $idempotency)')
+        && str_contains($medicine, 'MedicineStockGuard::consume(')
+        && str_contains($medicine, '$idempotency->remember(')
+        && strpos($medicine, '->claim(') < strpos($medicine, 'MedicineStockGuard::consume(')
+        && strpos($medicine, 'MedicineStockGuard::consume(') < strpos($medicine, '$idempotency->remember(')
         && str_contains($medicine, "->claim(\n                \$data, 'medicine'"),
     'Subscription activation and receipt claim share transaction' =>
         str_contains($subscription, 'DB::transaction(function () use ($doctor, $data, $paid)')
