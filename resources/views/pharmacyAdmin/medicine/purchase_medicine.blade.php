@@ -33,10 +33,10 @@
                                 <tr>
                                     <td>{{$loop->iteration}}</td>
                                     <td>
-                                        @if (isset($medicine['pdf']))
-                                            <a href="{{ url('prescription/upload/'.$medicine['pdf']) }}"  data-fancybox="gallery2">
-                                                {{ $medicine['pdf'] }}
-                                            </a>
+                                        @if (\App\Services\PrivatePrescriptionStorage::isPrivateFilename($medicine['pdf']))
+                                            <a href="{{ route('pharmacy.medicine.prescription', $medicine->id) }}">{{ __('Download prescription securely') }}</a>
+                                        @elseif (!empty($medicine['pdf']))
+                                            {{ __('Legacy prescription requires secure migration') }}
                                         @else
                                             {{__('No prescription available')}}
                                         @endif
