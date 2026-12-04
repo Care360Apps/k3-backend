@@ -48,3 +48,13 @@ if (! str_contains($reset, "Log::warning('Care360 password-reset notification de
     throw new RuntimeException('Password-reset transport errors may leak confidential fields');
 }
 echo 'PASS: report image validation and password-reset log confidentiality'.PHP_EOL;
+$web = file_get_contents(__DIR__.'/../app/Http/Controllers/SuperAdmin/AppointmentController.php');
+$body = methodBody($web, 'public function completeAppointment(', '// change Appointment to user');
+if (str_contains($body, "'payment_status' => 1") ||
+    !str_contains($body, '&& (int) $appointment->payment_status === 1') ||
+    !str_contains($body, 'DB::transaction(') ||
+    !str_contains($body, 'findManagedAppointment($appointment_id, true)') ||
+    !str_contains($body, 'Settle::firstOrCreate(')) {
+    throw new RuntimeException('Website completion payment safety contract failed');
+}
+echo 'PASS: website completion does not forge payment and serializes settlement'.PHP_EOL;
