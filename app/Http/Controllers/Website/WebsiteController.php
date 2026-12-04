@@ -1372,6 +1372,14 @@ class WebsiteController extends Controller
         $request->validate(['pdf' => 'bail|nullable|file|mimes:pdf|max:10240']);
         $pharmacy = Pharmacy::findOrFail(Session::get('pharmacy')?->id);
         $order = (new MedicineOrderPricing)->price($pharmacy, Session::get('cart') ?? [], $request->shipping_at, $request->address_id, auth()->id());
+        $requiresPrescription = collect($order['lines'])->contains(fn ($line) => (int) $line['medicine']->prescription_required === 1);
+        if ($requiresPrescription && ! $request->hasFile('pdf')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'A prescription is required for this order.']);
+        }
+        if ($request->hasFile('pdf') && ! config('medical_files.private_medicine_prescription_writes', false)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'Secure prescription checkout is not yet available.']);
+        }
+
         $data = [
             'pharmacy_id' => $pharmacy->id,
             'user_id' => auth()->id(),
@@ -1384,16 +1392,17 @@ class WebsiteController extends Controller
             'address_id' => $order['address_id'],
         ];
         $data = (new PaymentGatewayService)->resolve($data, PurchaseMedicine::class, auth()->id(), $order['items_total'] + $order['delivery_charge']);
-        if ($request->hasFile('pdf')) {
-            $data['pdf'] = (new CustomController)->safeUpload($request->file('pdf'), public_path().'/prescription/upload', ['pdf']);
-        }
         // Web checkout must match API checkout exactly.
         $split = PharmacyCommission::split((float) $order['items_total'], $pharmacy->commission_amount);
         $data['admin_commission'] = $split['platform'];
         $data['pharmacy_commission'] = $split['pharmacy'];
 
-        DB::transaction(function () use ($data, $order) {
+        DB::transaction(function () use ($data, $order, $request) {
+            if ($request->hasFile('pdf')) {
+                $data['pdf'] = (new \App\Services\PrivatePrescriptionStorage())->store($request->file('pdf'));
+            }
             $purchase = PurchaseMedicine::create($data);
+            (new \App\Services\PaymentReceiptClaimService())->claim($data, 'medicine', (int) $purchase->id, (int) $purchase->user_id);
             foreach ($order['lines'] as $line) {
                 MedicineChild::create([
                     'purchase_medicine_id' => $purchase->id,
