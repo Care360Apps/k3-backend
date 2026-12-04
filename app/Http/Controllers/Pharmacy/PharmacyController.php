@@ -294,7 +294,8 @@ class PharmacyController extends Controller
             array_push($settels, $value);
         }
 
-        return view('pharmacyAdmin.commission', compact('pharmacy', 'medicines', 'currency', 'settels'));
+        $ledgerSummary = (new \App\Services\WithdrawalLedgerSummary())->forHolder('pharmacy', (int) $pharmacy->id);
+        return view('pharmacyAdmin.commission', compact('pharmacy', 'medicines', 'currency', 'settels', 'ledgerSummary'));
     }
 
     public function purchased_medicines()
@@ -433,7 +434,8 @@ class PharmacyController extends Controller
 
     public function display_purchase_medicine($id)
     {
-        $purchase_medicine = PurchaseMedicine::with('address')->find($id);
+        $pharmacy = Pharmacy::where('user_id', auth()->id())->where('status',1)->firstOrFail();
+        $purchase_medicine = PurchaseMedicine::with('address')->where('pharmacy_id',$pharmacy->id)->findOrFail($id);
         $currency = Setting::first()->currency_symbol;
         $phone = User::select('phone_code', 'phone')->find($purchase_medicine->user_id);
         $phone = $phone->phone_code.$phone->phone;
