@@ -16,8 +16,8 @@ class MedicineCheckoutStatusTest extends TestCase
         try {
             (require database_path('migrations/2026_12_04_205000_create_medicine_order_requests.php'))->up();
             (require database_path('migrations/2026_11_08_070000_create_payment_receipt_claims.php'))->up();
-            Schema::create('setting',function(Blueprint $t){$t->id();$t->string('currency_code');});
-            DB::table('setting')->insert(['currency_code'=>'NGN']);
+            Schema::create('settings',function(Blueprint $t){$t->id();$t->string('currency_code');});
+            DB::table('settings')->insert(['currency_code'=>'NGN']);
             foreach (['purchase_medicine','appointment','report','doctor_subscription'] as $name) {
                 Schema::create($name,function(Blueprint $t){$t->id();$t->integer('user_id')->nullable();$t->string('payment_token')->nullable();$t->string('payment_type')->nullable();$t->decimal('amount',12,2)->nullable();$t->decimal('delivery_charge',12,2)->nullable();});
             }
