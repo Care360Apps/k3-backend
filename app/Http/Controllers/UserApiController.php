@@ -1146,6 +1146,18 @@ class UserApiController extends Controller
         ]])->header('Cache-Control','no-store');
     }
 
+    public function apiMedicineCheckoutStatus(Request $request)
+    {
+        $validated = $request->validate([
+            'order_request_id'=>'required|uuid',
+            'expected_total'=>'required|numeric|min:0|max:10000000',
+            'payment_type'=>'required|in:COD,PAYSTACK',
+            'payment_token'=>'required_if:payment_type,PAYSTACK|nullable|string|max:200|regex:/^[A-Za-z0-9._=\\-]+$/D',
+        ]);
+        return response()->json(['success'=>true,'data'=>(new \App\Services\MedicineCheckoutStatus())->read((int) auth()->id(),$validated)])
+            ->header('Cache-Control','private, no-store');
+    }
+
     public function apiStageMedicinePrescription(Request $request)
     {
         $validated = $request->validate([
