@@ -1136,7 +1136,7 @@ class UserApiController extends Controller
             'total'=>round($order['items_total']+$order['delivery_charge'],2),
             'currency'=>Setting::firstOrFail()->currency_code,
             'discount_supported'=>false,
-            'secure_prescription_ready'=>config('medical_files.private_medicine_prescription_writes', false) === true,
+            'secure_prescription_ready'=>\App\Services\StagedMedicinePrescription::ready(),
             'checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests'),
             'online_checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests')
                 && \Illuminate\Support\Facades\Schema::hasTable('payment_receipt_claims')
@@ -1144,6 +1144,18 @@ class UserApiController extends Controller
             'requires_prescription'=>collect($order['lines'])->contains(fn ($line)=>(int) $line['medicine']->prescription_required===1),
             'shipping_at'=>$order['shipping_at'],
         ]])->header('Cache-Control','no-store');
+    }
+
+    public function apiStageMedicinePrescription(Request $request)
+    {
+        $validated = $request->validate([
+            'order_request_id'=>'required|uuid',
+            'pharmacy_id'=>'required|integer',
+            'pdf'=>'required|file|mimes:pdf|max:10240',
+        ]);
+        $pharmacy = Pharmacy::where('status',1)->findOrFail($validated['pharmacy_id']);
+        (new \App\Services\StagedMedicinePrescription())->stage((int) auth()->id(), (int) $pharmacy->id, $validated['order_request_id'], $request->file('pdf'));
+        return response()->json(['success'=>true,'prescription_upload_id'=>strtolower($validated['order_request_id'])])->header('Cache-Control','no-store');
     }
 
     public function apiBookMedicine(Request $request)
@@ -1155,7 +1167,8 @@ class UserApiController extends Controller
             'pdf' => 'bail|nullable|file|mimes:pdf|max:10240',
             'shipping_at' => 'nullable|string|in:Home,Pharmacy,home,pharmacy',
             'address_id' => 'nullable|integer',
-            'order_request_id' => 'nullable|uuid',
+            'order_request_id' => 'nullable|uuid|required_with:prescription_upload_id',
+            'prescription_upload_id' => 'nullable|uuid|same:order_request_id|prohibited_with:pdf',
             'expected_total' => 'required_with:order_request_id|nullable|numeric|min:0',
         ]);
         $userId = (int) auth()->id();
@@ -1192,11 +1205,15 @@ class UserApiController extends Controller
             }
         }
         $requiresPrescription = collect($order['lines'])->contains(fn ($line) => (int) $line['medicine']->prescription_required === 1);
-        if ($requiresPrescription && ! $request->hasFile('pdf')) {
+        if ($requiresPrescription && ! $request->hasFile('pdf') && ! $request->filled('prescription_upload_id')) {
             throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'A prescription is required for this order.']);
         }
         if ($request->hasFile('pdf') && ! config('medical_files.private_medicine_prescription_writes', false)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'Secure prescription checkout is not yet available.']);
+        }
+
+        if ($request->filled('prescription_upload_id')) {
+            (new \App\Services\StagedMedicinePrescription())->filename($userId, (int) $pharmacy->id, $key);
         }
 
         $data = [
@@ -1223,7 +1240,9 @@ class UserApiController extends Controller
                 $existing = $idempotency->lookup($userId, $key, $fingerprint);
                 if ($existing !== null) return ['order_id'=>$existing,'replayed'=>true];
             }
-            if ($request->hasFile('pdf')) {
+            if ($request->filled('prescription_upload_id')) {
+                $data['pdf'] = (new \App\Services\StagedMedicinePrescription())->filename($userId, (int) $data['pharmacy_id'], $key);
+            } elseif ($request->hasFile('pdf')) {
                 $data['pdf'] = (new \App\Services\PrivatePrescriptionStorage())->store($request->file('pdf'));
             }
             $purchase = PurchaseMedicine::create($data);
@@ -1247,6 +1266,9 @@ class UserApiController extends Controller
                 'payment' => $purchase->payment_status == 1 ? 1 : 0,
                 'pharmacy_status' => 0,
             ]);
+            if ($request->filled('prescription_upload_id')) {
+                (new \App\Services\StagedMedicinePrescription())->claim($userId, $key, (int) $purchase->id);
+            }
             if ($key) $idempotency->remember($userId, $key, $fingerprint, (int) $purchase->id);
             return ['order_id'=>(int) $purchase->id,'replayed'=>false];
         });
