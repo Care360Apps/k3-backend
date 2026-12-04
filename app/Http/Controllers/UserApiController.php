@@ -1116,6 +1116,35 @@ class UserApiController extends Controller
         return [$data, $amount];
     }
 
+    public function apiMedicineQuote(Request $request)
+    {
+        $request->validate([
+            'pharmacy_id'=>'required|integer',
+            'medicines'=>'required|json',
+            'shipping_at'=>'required|string|in:Home,Pharmacy,home,pharmacy',
+            'address_id'=>'nullable|integer',
+        ]);
+        $items = json_decode($request->medicines,true);
+        if (! is_array($items) || ! array_is_list($items)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['medicines'=>'Invalid medicine list.']);
+        }
+        $pharmacy = Pharmacy::where('status',1)->findOrFail($request->pharmacy_id);
+        $order = (new MedicineOrderPricing())->price($pharmacy,$items,$request->shipping_at,$request->address_id,(int) auth()->id());
+        return response()->json(['success'=>true,'data'=>[
+            'items_total'=>$order['items_total'],
+            'delivery_charge'=>$order['delivery_charge'],
+            'total'=>round($order['items_total']+$order['delivery_charge'],2),
+            'currency'=>Setting::firstOrFail()->currency_code,
+            'discount_supported'=>false,
+            'checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests'),
+            'online_checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests')
+                && \Illuminate\Support\Facades\Schema::hasTable('payment_receipt_claims')
+                && PaymentReceiptClaimService::enabled() && ! empty(config('services.paystack.secret')),
+            'requires_prescription'=>collect($order['lines'])->contains(fn ($line)=>(int) $line['medicine']->prescription_required===1),
+            'shipping_at'=>$order['shipping_at'],
+        ]])->header('Cache-Control','no-store');
+    }
+
     public function apiBookMedicine(Request $request)
     {
         $request->validate([
@@ -1123,16 +1152,44 @@ class UserApiController extends Controller
             'payment_type' => 'bail|required',
             'medicines' => 'bail|required|json',
             'pdf' => 'bail|nullable|file|mimes:pdf|max:10240',
+            'shipping_at' => 'nullable|string|in:Home,Pharmacy,home,pharmacy',
+            'address_id' => 'nullable|integer',
+            'order_request_id' => 'nullable|uuid',
+            'expected_total' => 'required_with:order_request_id|nullable|numeric|min:0',
         ]);
-        $pharmacy = Pharmacy::findOrFail($request->pharmacy_id);
+        $userId = (int) auth()->id();
+        $idempotency = new \App\Services\MedicineOrderIdempotency();
+        $key = $request->input('order_request_id');
+        $fingerprint = $key ? $idempotency->fingerprint($request) : null;
+        if ($key) {
+            $existing = $idempotency->lookup($userId, $key, $fingerprint);
+            if ($existing !== null) {
+                return response(['success'=>true,'msg'=>'Medicine booked','order_id'=>$existing,'replayed'=>true]);
+            }
+        }
+        $items = json_decode($request->medicines, true);
+        if (! is_array($items) || ! array_is_list($items)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['medicines'=>'Invalid medicine list.']);
+        }
+        $pharmacy = Pharmacy::where('status',1)->findOrFail($request->pharmacy_id);
         $order = (new MedicineOrderPricing)->price(
             $pharmacy,
-            json_decode($request->medicines, true) ?: [],
+            $items,
             $request->shipping_at,
             $request->address_id,
             auth()->id()
         );
 
+        if ($key) {
+            $expected = (new \App\Services\ProfessionalWithdrawalBalance())->minor($request->expected_total);
+            $actual = (new \App\Services\ProfessionalWithdrawalBalance())->minor($order['items_total'] + $order['delivery_charge']);
+            if ($expected === null || $actual === null || $expected !== $actual) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['expected_total'=>'Order price changed. Review a fresh quote before paying.']);
+            }
+            if (strtoupper((string) $request->payment_type) !== 'COD' && ! $request->filled('payment_token')) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_token'=>'Payment receipt required.']);
+            }
+        }
         $data = [
             'pharmacy_id' => $pharmacy->id,
             'user_id' => auth()->id(),
@@ -1145,15 +1202,21 @@ class UserApiController extends Controller
             'address_id' => $order['address_id'],
         ];
         $data = (new PaymentGatewayService)->resolve($data, PurchaseMedicine::class, auth()->id(), $order['items_total'] + $order['delivery_charge']);
-        if ($request->hasFile('pdf')) {
-            $data['pdf'] = (new CustomController)->safeUpload($request->file('pdf'), public_path().'/prescription/upload', ['pdf']);
-        }
         // Split only the medicine subtotal; delivery charges are separate.
         $split = PharmacyCommission::split((float) $order['items_total'], $pharmacy->commission_amount);
         $data['admin_commission'] = $split['platform'];
         $data['pharmacy_commission'] = $split['pharmacy'];
 
-        DB::transaction(function () use ($data, $order) {
+        $result = DB::transaction(function () use ($data, $order, $request, $key, $fingerprint, $userId, $idempotency) {
+            if ($key) {
+                // The user row serializes keyed order creation across retries.
+                User::whereKey($userId)->lockForUpdate()->firstOrFail();
+                $existing = $idempotency->lookup($userId, $key, $fingerprint);
+                if ($existing !== null) return ['order_id'=>$existing,'replayed'=>true];
+            }
+            if ($request->hasFile('pdf')) {
+                $data['pdf'] = (new CustomController)->safeUpload($request->file('pdf'), public_path().'/prescription/upload', ['pdf']);
+            }
             $purchase = PurchaseMedicine::create($data);
             (new PaymentReceiptClaimService())->claim(
                 $data, 'medicine', (int) $purchase->id, (int) $purchase->user_id
@@ -1175,9 +1238,11 @@ class UserApiController extends Controller
                 'payment' => $purchase->payment_status == 1 ? 1 : 0,
                 'pharmacy_status' => 0,
             ]);
+            if ($key) $idempotency->remember($userId, $key, $fingerprint, (int) $purchase->id);
+            return ['order_id'=>(int) $purchase->id,'replayed'=>false];
         });
 
-        return response(['success' => true, 'msg' => 'Medicine booked']);
+        return response(['success' => true, 'msg' => 'Medicine booked'] + $result);
     }
 
     public function apiMedicines()

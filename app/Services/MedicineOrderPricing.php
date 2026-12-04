@@ -18,12 +18,15 @@ class MedicineOrderPricing
      */
     public function price(Pharmacy $pharmacy, iterable $items, ?string $shippingAt, $addressId, int $userId): array
     {
+        if ((int) $pharmacy->status !== 1) {
+            throw ValidationException::withMessages(['pharmacy_id'=>'Pharmacy unavailable.']);
+        }
         $quantities = [];
         foreach ($items as $item) {
             $item = (array) $item;
-            $id = (int) ($item['id'] ?? 0);
-            $qty = (int) ($item['qty'] ?? 0);
-            if ($id <= 0 || $qty <= 0) {
+            $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+            $qty = filter_var($item['qty'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>10000]]);
+            if ($id === false || $qty === false || ($quantities[$id] ?? 0) + $qty > 10000) {
                 throw ValidationException::withMessages(['medicines' => __('Invalid medicine in the order.')]);
             }
             $quantities[$id] = ($quantities[$id] ?? 0) + $qty;
@@ -32,7 +35,7 @@ class MedicineOrderPricing
             throw ValidationException::withMessages(['medicines' => __('The order has no medicines.')]);
         }
 
-        $medicines = Medicine::where('pharmacy_id', $pharmacy->id)->whereIn('id', array_keys($quantities))->get()->keyBy('id');
+        $medicines = Medicine::where('pharmacy_id', $pharmacy->id)->where('status',1)->whereIn('id', array_keys($quantities))->get()->keyBy('id');
         $lines = [];
         $itemsTotal = 0.0;
         foreach ($quantities as $id => $qty) {
@@ -43,6 +46,9 @@ class MedicineOrderPricing
             if ((int) $medicine->total_stock - (int) $medicine->use_stock < $qty) {
                 throw ValidationException::withMessages(['medicines' => __(':name is out of stock.', ['name' => $medicine->name])]);
             }
+            if (! is_numeric($medicine->price_pr_strip) || ! is_finite((float) $medicine->price_pr_strip) || (float) $medicine->price_pr_strip < 0) {
+                throw ValidationException::withMessages(['medicines'=>'Medicine price unavailable.']);
+            }
             $price = (float) $medicine->price_pr_strip;
             $lines[] = ['medicine' => $medicine, 'price' => $price, 'qty' => $qty];
             $itemsTotal += $price * $qty;
@@ -51,6 +57,9 @@ class MedicineOrderPricing
         $home = strtolower((string) $shippingAt) === 'home';
         $address = null;
         if ($home) {
+            if ((int) $pharmacy->is_shipping !== 1) {
+                throw ValidationException::withMessages(['shipping_at'=>'Home delivery is not available.']);
+            }
             $address = UserAddress::where('user_id', $userId)->find($addressId);
             if (! $address) {
                 throw ValidationException::withMessages(['address_id' => __('Please select one of your saved addresses.')]);

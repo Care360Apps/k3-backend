@@ -148,6 +148,7 @@ Route::middleware('auth:api')->group(function () {
 
     Route::post('update_profile', [UserApiController::class, 'apiUpdateProfile']);
     Route::post('update_image', [UserApiController::class, 'apiUpdateImage']);
+    Route::post('medicine_quote', [UserApiController::class, 'apiMedicineQuote'])->middleware('throttle:30,1');
     Route::post('book_medicine', [UserApiController::class, 'apiBookMedicine']);
     Route::get('medicines', [UserApiController::class, 'apiMedicines']);
     Route::get('single_medicine/{purchase_medicide_id}', [UserApiController::class, 'apiSingleMedicineDetails']);
