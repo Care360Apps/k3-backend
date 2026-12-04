@@ -75,7 +75,13 @@ class WithdrawalRequestController extends Controller
             'external_payment_confirmed'=>'accepted',
         ]);
         try {
-            (new ProfessionalWithdrawalAllocation())->record($id, $validated['payment_reference'], $validated['notes'] ?? null, (int) auth()->id());
+            $withdrawal = WithdrawalRequest::findOrFail($id);
+            if (in_array($withdrawal->holder_type, ['pharmacy','lab'], true)) {
+                $request->validate(['facility_fulfillment_confirmed'=>'accepted']);
+                (new \App\Services\FacilityWithdrawalAllocation())->record($id, $validated['payment_reference'], $validated['notes'] ?? null, (int) auth()->id());
+            } else {
+                (new ProfessionalWithdrawalAllocation())->record($id, $validated['payment_reference'], $validated['notes'] ?? null, (int) auth()->id());
+            }
         } catch (\Illuminate\Validation\ValidationException $error) {
             return redirect()->route('withdrawal_requests.index')->with('error', __('Withdrawal requires reconciliation or is no longer eligible.'));
         } catch (\Illuminate\Database\QueryException $error) {
