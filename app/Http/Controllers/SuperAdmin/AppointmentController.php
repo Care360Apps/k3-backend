@@ -125,6 +125,7 @@ class AppointmentController extends Controller
         abort_if($start->diffInDays($end) > 366, 422);
         $query = Settle::whereBetween('created_at', [$start, $end]);
         if (! auth()->user()->hasRole('super admin')) {
+            abort_if(Gate::denies('commission_details'), Response::HTTP_FORBIDDEN, '403 Forbidden');
             $holder = Doctor::where('user_id', auth()->id())->where('status', 1)->first();
             abort_unless($holder, 403);
             $query->where('doctor_id', $holder->id);
