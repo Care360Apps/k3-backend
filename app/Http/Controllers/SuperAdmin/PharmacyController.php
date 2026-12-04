@@ -313,6 +313,7 @@ class PharmacyController extends Controller
         abort_if($start->diffInDays($end) > 366, 422);
         $query = PharmacySettle::whereBetween('created_at', [$start, $end]);
         if (! auth()->user()->hasRole('super admin')) {
+            abort_unless(auth()->user()->hasRole('pharmacy'), 403);
             $holder = Pharmacy::where('user_id', auth()->id())->where('status', 1)->first();
             abort_unless($holder, 403);
             $query->where('pharmacy_id', $holder->id);
