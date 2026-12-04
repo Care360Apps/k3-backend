@@ -140,16 +140,25 @@
                                     @if (auth()->user()->hasRole('doctor'))
                                     <td class="d-flex w-100">
                                         @if ($appointment->appointment_status == 'approve' ||  $appointment->appointment_status == 'complete')
-                                            <a href="{{ url('completeAppointment/'.$appointment->id) }}" class="btn btn-sm bg-info-light {{ $appointment->appointment_status == 'complete' ? 'disabled' : '' }}">
+                                            <form method="POST" action="{{ url('completeAppointment/'.$appointment->id) }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="btn btn-sm bg-info-light {{ $appointment->appointment_status == 'complete' ? 'disabled' : '' }}" @if(in_array($appointment->appointment_status, ['complete','completed','cancel','canceled'])) disabled @endif aria-label="{{ __('Complete appointment') }}" onclick="return confirm('{{ __('Confirm this appointment action?') }}')">
                                                 <i class="fas fa-check"></i> {{__('Complete')}}
-                                            </a>
+                                            </button>
+</form>
                                         @elseif($appointment->appointment_status == 'pending' || $appointment->appointment_status != 'cancel')
-                                            <a href="{{ url('acceptAppointment/'.$appointment->id) }}" class="btn btn-sm bg-success-light {{ $appointment->appointment_status != 'pending' ? 'disabled' : '' }}">
+                                            <form method="POST" action="{{ url('acceptAppointment/'.$appointment->id) }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="btn btn-sm bg-success-light {{ $appointment->appointment_status != 'pending' ? 'disabled' : '' }}" @if($appointment->appointment_status !== 'pending') disabled @endif aria-label="{{ __('Accept appointment') }}" onclick="return confirm('{{ __('Confirm this appointment action?') }}')">
                                                 <i class="fas fa-check"></i> {{__('Accept')}}
-                                            </a>
-                                            <a href="{{ url('cancelAppointment/'.$appointment->id) }}" class="btn btn-sm bg-danger-light ml-2 {{ $appointment->appointment_status != 'pending' ? 'disabled' : '' }}">
+                                            </button>
+</form>
+                                            <form method="POST" action="{{ url('cancelAppointment/'.$appointment->id) }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="btn btn-sm bg-danger-light ml-2 {{ $appointment->appointment_status != 'pending' ? 'disabled' : '' }}" @if($appointment->appointment_status !== 'pending') disabled @endif aria-label="{{ __('Cancel appointment') }}" onclick="return confirm('{{ __('Confirm this appointment action?') }}')">
                                                 <i class="fas fa-times"></i>{{__('Cancel')}}
-                                            </a>
+                                            </button>
+</form>
                                         @endif
                                     </td>
                                     @endif
@@ -161,9 +170,12 @@
                                             <a href="{{ url('edit_appointment/'.$appointment->id) }}"  data-toggle="tooltip" data-placement="top" title="Edit" data-toggle="modal" class="text-success">
                                                 <i class="far fa-edit"></i>
                                             </a>
-                                            <a href="{{ url('delete_appointment/'.$appointment->id) }}"  data-toggle="tooltip" data-placement="top" title="Delete" data-toggle="modal" class="text-danger">
+                                            <form method="POST" action="{{ url('delete_appointment/'.$appointment->id) }}" class="d-inline" style="display:inline-block;margin:0">
+@csrf
+<button type="submit" class="text-danger" aria-label="{{ __('Delete appointment') }}" onclick="return confirm('{{ __('Confirm this appointment action?') }}')">
                                                 <i class="far fa-trash-alt"></i>
-                                            </a>
+                                            </button>
+</form>
                                         </td>
                                     @else
                                         <td>
