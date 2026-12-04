@@ -1136,6 +1136,7 @@ class UserApiController extends Controller
             'total'=>round($order['items_total']+$order['delivery_charge'],2),
             'currency'=>Setting::firstOrFail()->currency_code,
             'discount_supported'=>false,
+            'secure_prescription_ready'=>config('medical_files.private_medicine_prescription_writes', false) === true,
             'checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests'),
             'online_checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests')
                 && \Illuminate\Support\Facades\Schema::hasTable('payment_receipt_claims')
@@ -1190,6 +1191,14 @@ class UserApiController extends Controller
                 throw \Illuminate\Validation\ValidationException::withMessages(['payment_token'=>'Payment receipt required.']);
             }
         }
+        $requiresPrescription = collect($order['lines'])->contains(fn ($line) => (int) $line['medicine']->prescription_required === 1);
+        if ($requiresPrescription && ! $request->hasFile('pdf')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'A prescription is required for this order.']);
+        }
+        if ($request->hasFile('pdf') && ! config('medical_files.private_medicine_prescription_writes', false)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pdf'=>'Secure prescription checkout is not yet available.']);
+        }
+
         $data = [
             'pharmacy_id' => $pharmacy->id,
             'user_id' => auth()->id(),
@@ -1215,7 +1224,7 @@ class UserApiController extends Controller
                 if ($existing !== null) return ['order_id'=>$existing,'replayed'=>true];
             }
             if ($request->hasFile('pdf')) {
-                $data['pdf'] = (new CustomController)->safeUpload($request->file('pdf'), public_path().'/prescription/upload', ['pdf']);
+                $data['pdf'] = (new \App\Services\PrivatePrescriptionStorage())->store($request->file('pdf'));
             }
             $purchase = PurchaseMedicine::create($data);
             (new PaymentReceiptClaimService())->claim(
@@ -1428,6 +1437,7 @@ class UserApiController extends Controller
             return response(['success' => false, 'msg' => 'Order not found'], 404);
         }
 
+        $purchase_medicine->prescription_url = \App\Services\MedicinePrescriptionAccess::apiUrl($purchase_medicine);
         return response(['success' => true, 'data' => $purchase_medicine]);
     }
 
