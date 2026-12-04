@@ -188,11 +188,12 @@
                                                 <i class="fas fa-eye mr-1"></i> {{ __('View') }}
                                             </button>
                                             @if ($wr->status === 'pending')
-                                                <a href="{{ route('withdrawal_requests.approve', $wr->id) }}"
-                                                    class="btn btn-sm btn-success rounded-pill px-3 mb-1"
-                                                    onclick="return confirm('{{ __('Approve this request?') }}');">
-                                                    <i class="fas fa-check mr-1"></i> {{ __('Approve') }}
-                                                </a>
+                                                <form method="post" action="{{ route('withdrawal_requests.approve', $wr->id) }}" class="d-inline" onsubmit="return confirm('Approve this request?');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 mb-1">
+                                                        <i class="fas fa-check mr-1"></i> {{ __('Approve') }}
+                                                    </button>
+                                                </form>
                                                 <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 mb-1"
                                                     data-toggle="modal" data-target="#rejectModal" data-id="{{ $wr->id }}">
                                                     <i class="fas fa-times mr-1"></i> {{ __('Reject') }}
@@ -380,7 +381,11 @@
                 <div class="modal-body pt-0">
                     <div class="form-group">
                         <label class="font-weight-medium">{{ __('Payment reference') }}</label>
-                        <input type="text" name="payment_reference" class="form-control rounded-lg" placeholder="{{ __('e.g. bank transfer ref') }}">
+                        <input type="text" name="payment_reference" class="form-control rounded-lg" required maxlength="255" placeholder="{{ __('e.g. bank transfer ref') }}">
+                        <div class="mt-3">
+                            <label><input type="checkbox" name="external_payment_confirmed" value="1" required> {{ __('I have independently verified the external transfer, recipient and exact amount.') }}</label>
+                            <p class="small text-muted">{{ __('This records an existing payment; it does not send money. Pharmacy, lab and unreconciled legacy requests require separate reconciliation.') }}</p>
+                        </div>
                     </div>
                     <div class="form-group mb-0">
                         <label class="font-weight-medium">{{ __('Notes') }}</label>
