@@ -131,7 +131,7 @@ class AppointmentController extends Controller
     /**
      * Doctors may only manage their own appointments; other staff need the appointment_access permission.
      */
-    private function findManagedAppointment($appointment_id): Appointment
+    private function findManagedAppointment($appointment_id, bool $lock = false): Appointment
     {
         $query = Appointment::query();
         $doctorId = Doctor::where('user_id', auth()->id())->value('id');
@@ -141,6 +141,7 @@ class AppointmentController extends Controller
             abort_if(Gate::denies('appointment_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         }
 
+        if ($lock) $query->lockForUpdate();
         return $query->findOrFail($appointment_id);
     }
 
@@ -164,24 +165,33 @@ class AppointmentController extends Controller
 
     public function completeAppointment($appointment_id)
     {
-        $appointment = $this->findManagedAppointment($appointment_id);
-        if ($appointment->appointment_status === 'complete') {
-            return redirect()->back()->with('status', __('status change successfully...!!'));
+        $changed = DB::transaction(function () use ($appointment_id) {
+            $appointment = $this->findManagedAppointment($appointment_id, true);
+            if (in_array(strtolower((string) $appointment->appointment_status), ['complete', 'completed', 'cancel', 'canceled'], true)) {
+                return false;
+            }
+            // Clinical completion is independent of verified payment.
+            $appointment->update(['appointment_status' => 'complete']);
+            $doctor = Doctor::find($appointment->doctor_id);
+            if ($doctor?->based_on === 'commission') {
+                Settle::firstOrCreate(['appointment_id' => $appointment->id], [
+                    'doctor_id' => $appointment->doctor_id,
+                    'doctor_amount' => $appointment->doctor_commission,
+                    'admin_amount' => $appointment->admin_commission,
+                    'payment' => $appointment->payment_type !== 'COD'
+                        && (int) $appointment->payment_status === 1 ? 1 : 0,
+                    'doctor_status' => 0,
+                ]);
+            }
+            return true;
+        });
+        if ($changed) {
+            try {
+                $this->notificationChange($appointment_id, 'Complete');
+            } catch (\Throwable $error) {
+                logger()->warning('Appointment completion notification failed.');
+            }
         }
-        $appointment->update(['appointment_status' => 'complete', 'payment_status' => 1]);
-        $doctor = Doctor::find($appointment->doctor_id);
-        if ($doctor?->based_on == 'commission') {
-            $settle = [];
-            $settle['appointment_id'] = $appointment->id;
-            $settle['doctor_id'] = $appointment->doctor_id;
-            $settle['doctor_amount'] = $appointment->doctor_commission;
-            $settle['admin_amount'] = $appointment->admin_commission;
-            $settle['payment'] = $appointment->payment_type == 'COD' ? 0 : 1;
-            $settle['doctor_status'] = 0;
-            Settle::create($settle);
-        }
-        $this->notificationChange($appointment_id, 'Complete');
-
         return redirect()->back()->with('status', __('status change successfully...!!'));
     }
 
@@ -432,7 +442,9 @@ class AppointmentController extends Controller
 
     public function editAppointment($id)
     {
-        $appointment = Appointment::where('id', $id)->where('doctor_id', Doctor::where('user_id', auth()->user()->id)->first()->id)->where('is_from', 1)->first();
+        $doctorId = Doctor::where('user_id', auth()->id())->where('status', 1)->where('is_approved', 1)->value('id');
+        abort_unless($doctorId, 403);
+        $appointment = Appointment::where('id', $id)->where('doctor_id', $doctorId)->where('is_from', 1)->first();
         if (! $appointment) {
             return redirect('appointment')->with('status', __('Unauthorized!'));
         }
