@@ -1136,6 +1136,10 @@ class UserApiController extends Controller
             'total'=>round($order['items_total']+$order['delivery_charge'],2),
             'currency'=>Setting::firstOrFail()->currency_code,
             'discount_supported'=>false,
+            'checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests'),
+            'online_checkout_ready'=>\Illuminate\Support\Facades\Schema::hasTable('medicine_order_requests')
+                && \Illuminate\Support\Facades\Schema::hasTable('payment_receipt_claims')
+                && PaymentReceiptClaimService::enabled() && ! empty(config('services.paystack.secret')),
             'requires_prescription'=>collect($order['lines'])->contains(fn ($line)=>(int) $line['medicine']->prescription_required===1),
             'shipping_at'=>$order['shipping_at'],
         ]])->header('Cache-Control','no-store');
