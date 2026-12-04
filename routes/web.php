@@ -90,14 +90,14 @@ Route::middleware(['auth'])->group(function () {
     });
     Route::get('workforce/review', [\App\Http\Controllers\WorkforceReviewController::class, 'index'])->name('workforce.review');
     Route::post('workforce/review', [\App\Http\Controllers\WorkforceReviewController::class, 'store'])->middleware('throttle:30,1');
-    Route::get('/spatie-cache-clear', function () {
+    Route::post('/spatie-cache-clear', function () {
         abort_unless((int) auth()->user()->status === 1 && auth()->user()->hasRole('super admin'), 403);
         Artisan::call('cache:forget spatie.permission.cache');
 
         return 'Cache cleared';
     });
 
-    Route::get('/clear-cache', function () {
+    Route::post('/clear-cache', function () {
         abort_unless((int) auth()->user()->status === 1 && auth()->user()->hasRole('super admin'), 403);
         Artisan::call('cache:clear');
         Artisan::call('route:clear');
@@ -130,7 +130,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
     Route::post('/doctorRegister', [WebsiteController::class, 'doctorRegister']);
     Route::get('/pharmacy-details/{id}/{name}', [WebsiteController::class, 'pharmacyDetails']);
     Route::any('/pharmacy-product/{id}/{name}', [WebsiteController::class, 'pharmacyProduct']);
-    Route::any('/addCart', [WebsiteController::class, 'addCart']);
+    Route::post('/addCart', [WebsiteController::class, 'addCart']);
     Route::get('medicine-details/{id}/{name}', [WebsiteController::class, 'medicineDetails']);
     Route::get('view-cart', [WebsiteController::class, 'viewCart']);
     Route::post('remove_single_item/{id}', [WebsiteController::class, 'removeSingleItem']);
@@ -297,7 +297,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('/store_appointment/{store_id}', [AppointmentController::class, 'storeAppointment']);
         Route::get('/edit_appointment/{edit_id}', [AppointmentController::class, 'editAppointment']);
         Route::post('/update_appointment/{update_id}', [AppointmentController::class, 'updateAppointment']);
-        Route::get('/delete_appointment/{delete_id}', [AppointmentController::class, 'deleteAppointment']);
+        Route::post('/delete_appointment/{delete_id}', [AppointmentController::class, 'deleteAppointment']);
         Route::post('/changeTimeslot', [AppointmentController::class, 'changeTimeslot']);
         Route::post('/add-address', [AppointmentController::class, 'addAddr']);
 
@@ -420,9 +420,9 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('withdrawal_requests/{id}/reject', [WithdrawalRequestController::class, 'reject'])->name('withdrawal_requests.reject');
         Route::post('withdrawal_requests/{id}/mark-as-paid', [WithdrawalRequestController::class, 'markAsPaid'])->name('withdrawal_requests.mark_as_paid');
 
-        Route::get('acceptAppointment/{appointment_id}', [AppointmentController::class, 'acceptAppointment']);
-        Route::get('cancelAppointment/{appointment_id}', [AppointmentController::class, 'cancelAppointment']);
-        Route::get('completeAppointment/{appointment_id}', [AppointmentController::class, 'completeAppointment']);
+        Route::post('acceptAppointment/{appointment_id}', [AppointmentController::class, 'acceptAppointment']);
+        Route::post('cancelAppointment/{appointment_id}', [AppointmentController::class, 'cancelAppointment']);
+        Route::post('completeAppointment/{appointment_id}', [AppointmentController::class, 'completeAppointment']);
 
         // doctor review
         Route::get('doctor_review', [App\Http\Controllers\Doctor\DoctorController::class, 'doctor_review']);
