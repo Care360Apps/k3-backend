@@ -1368,12 +1368,18 @@ class UserApiController extends Controller
 
     public function apiAddAddress(Request $request)
     {
-        $request->validate([
-            'address' => 'bail|required',
-            'lat' => 'bail|required',
-            'lang' => 'bail|required',
+        $data = $request->validate([
+            'address' => 'bail|required|string|max:1000',
+            'label' => 'nullable|string|max:120',
+            'lat' => 'bail|required|numeric|between:-90,90',
+            'lang' => 'bail|required|numeric|between:-180,180',
         ]);
-        UserAddress::create($request->only(['address', 'lat', 'lang', 'label']) + ['user_id' => auth()->id()]);
+        $latitude = (float) $data['lat'];
+        $longitude = (float) $data['lang'];
+        if (! is_finite($latitude) || ! is_finite($longitude) || ($latitude == 0.0 && $longitude == 0.0)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['lat'=>'Select a valid location before saving the address.']);
+        }
+        UserAddress::create($data + ['user_id' => auth()->id()]);
 
         return response(['success' => true, 'msg' => 'Address Added..!!']);
     }
