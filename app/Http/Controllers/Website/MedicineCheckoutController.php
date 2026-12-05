@@ -45,7 +45,8 @@ final class MedicineCheckoutController extends Controller
         return (int) $setting->paystack===1 && ! empty(config('services.paystack.secret'))
             && PaymentReceiptClaimService::enabled() && Schema::hasTable('payment_receipt_claims')
             && is_array($origin) && ($origin['scheme']??'')==='https' && !empty($origin['host'])
-            && !isset($origin['user'],$origin['pass']) && !isset($origin['query']) && !isset($origin['fragment']);
+            && !isset($origin['user']) && !isset($origin['pass']) && !isset($origin['query']) && !isset($origin['fragment'])
+            && ($origin['port']??443)===443;
     }
 
     private function render(Request $request,?array $quote=null)
@@ -125,7 +126,8 @@ final class MedicineCheckoutController extends Controller
         $attempts=new WebMedicineAttempt();
         $attempt=DB::transaction(function() use ($user,$quote,$id,$method,$request,$attempts) {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
-            if ($attempts->read($user->id)) return null;
+            if ($attempts->read($user->id) || DB::table('medicine_order_requests')->where('user_id',$user->id)
+                ->where('request_key',$quote['order_request_id'])->exists()) return null;
             $attempt=array_intersect_key($quote,array_flip(['order_request_id','pharmacy_id','medicines','shipping_at','address_id','expected_total']));
             $attempt['payment_type']=$method;
             if ($request->hasFile('pdf')) {
@@ -178,8 +180,9 @@ final class MedicineCheckoutController extends Controller
         }
         try {
             // Same authenticated user, same server-owned payload, same atomic order service.
-            $request->replace($attempt);
-            $result=app(UserApiController::class)->apiBookMedicine($request)->getOriginalContent();
+            $orderRequest=Request::create('/book_medicine','POST',$attempt);
+            $orderRequest->setUserResolver(fn()=>$user);
+            $result=app(UserApiController::class)->apiBookMedicine($orderRequest)->getOriginalContent();
             if (($result['success']??false)!==true || (int) ($result['order_id']??0)<=0) throw new \RuntimeException('Unconfirmed order');
             $purchase=(int) $result['order_id'];
             $attempts->forgetConfirmed($user->id,$attempt['order_request_id'],$purchase);
