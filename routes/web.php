@@ -155,7 +155,10 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('/bookAppointment', [WebsiteController::class, 'bookAppointment']);
         Route::post('cancelAppointment', [WebsiteController::class, 'cancelAppointment']);
         Route::post('checkCoupen', [WebsiteController::class, 'checkCoupon']);
-        Route::get('/checkout', [WebsiteController::class, 'checkout']);
+        Route::get('/checkout', [WebsiteController::class, 'checkout'])->name('website.medicine.checkout');
+        Route::post('medicine-checkout/review', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'review'])->middleware('throttle:12,1')->name('website.medicine.review');
+        Route::post('medicine-checkout/start', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'start'])->middleware('throttle:6,1')->name('website.medicine.start');
+        Route::post('medicine-checkout/confirm', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'confirm'])->middleware('throttle:12,1')->name('website.medicine.confirm');
         Route::post('addReview', [WebsiteController::class, 'addReview']);
 
         Route::post('/logout_all_doctors', [AdminController::class, 'logoutAllDoctors']);
