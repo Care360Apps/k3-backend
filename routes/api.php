@@ -148,6 +148,9 @@ Route::middleware('auth:api')->group(function () {
 
     Route::post('update_profile', [UserApiController::class, 'apiUpdateProfile']);
     Route::post('update_image', [UserApiController::class, 'apiUpdateImage']);
+    Route::get('medical-files/medicine-orders/{orderId}/prescription', [\App\Http\Controllers\MedicinePrescriptionController::class, 'api'])->whereNumber('orderId')->middleware('throttle:30,1');
+    Route::post('medicine_checkout_status', [UserApiController::class, 'apiMedicineCheckoutStatus'])->middleware('throttle:12,1');
+    Route::post('medicine_prescription_stage', [UserApiController::class, 'apiStageMedicinePrescription'])->middleware('throttle:6,1');
     Route::post('medicine_quote', [UserApiController::class, 'apiMedicineQuote'])->middleware('throttle:30,1');
     Route::post('book_medicine', [UserApiController::class, 'apiBookMedicine']);
     Route::get('medicines', [UserApiController::class, 'apiMedicines']);

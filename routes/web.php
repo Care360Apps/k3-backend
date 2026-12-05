@@ -155,7 +155,10 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('/bookAppointment', [WebsiteController::class, 'bookAppointment']);
         Route::post('cancelAppointment', [WebsiteController::class, 'cancelAppointment']);
         Route::post('checkCoupen', [WebsiteController::class, 'checkCoupon']);
-        Route::get('/checkout', [WebsiteController::class, 'checkout']);
+        Route::get('/checkout', [WebsiteController::class, 'checkout'])->name('website.medicine.checkout');
+        Route::post('medicine-checkout/review', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'review'])->middleware('throttle:12,1')->name('website.medicine.review');
+        Route::post('medicine-checkout/start', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'start'])->middleware('throttle:6,1')->name('website.medicine.start');
+        Route::post('medicine-checkout/confirm', [\App\Http\Controllers\Website\MedicineCheckoutController::class, 'confirm'])->middleware('throttle:12,1')->name('website.medicine.confirm');
         Route::post('addReview', [WebsiteController::class, 'addReview']);
 
         Route::post('/logout_all_doctors', [AdminController::class, 'logoutAllDoctors']);
@@ -174,6 +177,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('/displayTimeslot', [WebsiteController::class, 'displayTimeslot']);
         Route::post('getDeliveryCharge', [WebsiteController::class, 'getDeliveryCharge']);
         Route::post('bookMedicine', [WebsiteController::class, 'bookMedicine']);
+        Route::get('patient/medicine-orders/{orderId}/prescription', [\App\Http\Controllers\MedicinePrescriptionController::class, 'web'])->whereNumber('orderId')->middleware('throttle:30,1')->name('patient.medicine.prescription');
 
         // User
         Route::get('/user_profile', [WebsiteController::class, 'userProfile']);
@@ -450,6 +454,7 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::get('/pharmacy_profile', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'pharmacy_profile']);
         Route::get('pharmacyCommission', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'pharmacyCommission']);
         Route::get('purchased_medicines', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'purchased_medicines']);
+        Route::get('pharmacy/medicine-orders/{orderId}/prescription', [\App\Http\Controllers\MedicinePrescriptionController::class, 'web'])->whereNumber('orderId')->middleware('throttle:30,1')->name('pharmacy.medicine.prescription');
         Route::get('display_purchase_medicine/{id}', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'display_purchase_medicine']);
         Route::get('pharmacy_withdrawal', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'withdrawalIndex'])->name('pharmacy.withdrawal.index');
         Route::post('pharmacy_withdrawal', [App\Http\Controllers\Pharmacy\PharmacyController::class, 'withdrawalStore'])->name('pharmacy.withdrawal.store');
