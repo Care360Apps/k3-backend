@@ -1346,6 +1346,9 @@ class WebsiteController extends Controller
 
     public function checkout()
     {
+        if (config('payment_security.verified_web_medicine_checkout', false)) {
+            return app(\App\Http\Controllers\Website\MedicineCheckoutController::class)->index(request());
+        }
         $setting = Setting::first();
         $session = Session::get('cart');
         $grandTotal = 0;
@@ -1369,6 +1372,9 @@ class WebsiteController extends Controller
 
     public function bookMedicine(Request $request)
     {
+        if (config('payment_security.verified_web_medicine_checkout', false)) {
+            return response()->json(['success'=>false,'msg'=>'Review the verified checkout page before placing an order.'],409);
+        }
         $request->validate(['pdf' => 'bail|nullable|file|mimes:pdf|max:10240']);
         $pharmacy = Pharmacy::findOrFail(Session::get('pharmacy')?->id);
         $order = (new MedicineOrderPricing)->price($pharmacy, Session::get('cart') ?? [], $request->shipping_at, $request->address_id, auth()->id());
