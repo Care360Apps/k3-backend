@@ -6,6 +6,7 @@ use App\Models\WorkforceAccount;
 use App\Models\WorkforceCandidate;
 use App\Models\WorkforceEmployer;
 use App\Support\WorkforceRoles;
+use App\Services\WorkforceRegistrationReadiness;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,8 +19,7 @@ class WorkforcePilotController extends Controller
     {
         $notice = \App\Services\RecruitmentNotice::details($request);
         $noticeUrl = $notice['url'] ?? null;
-        $applicationsOpen = (bool) config('workforce.enabled', false)
-            && !config('workforce.local_demo', false) && $noticeUrl !== null;
+        $applicationsOpen = $noticeUrl !== null && WorkforceRegistrationReadiness::open($request);
         $careerOpen = $applicationsOpen && (bool) config('career.enabled', false);
         return response()->view('website.workforce', compact('applicationsOpen', 'careerOpen', 'noticeUrl'))
             ->header('Cache-Control', 'no-store');
@@ -30,18 +30,18 @@ class WorkforcePilotController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'applications_open' => (bool) config('workforce.enabled', false) && \App\Services\RecruitmentNotice::details($request)!==null,
+                'applications_open' => WorkforceRegistrationReadiness::open($request),
                 'notice'=>\App\Services\RecruitmentNotice::details($request),
                 'candidate_verification' => 'manual_review',
                 'employer_verification' => 'manual_review',
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function register(Request $request)
     {
         $notice=\App\Services\RecruitmentNotice::details($request);
-        abort_unless($notice,503);
+        abort_unless($notice && WorkforceRegistrationReadiness::open($request),503);
         $request->validate(['notice_version'=>['required',Rule::in([$notice['version']])]]);
         $request->merge([
             'email' => Str::lower(trim((string) $request->input('email', ''))),
