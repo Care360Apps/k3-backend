@@ -14,8 +14,8 @@ final class RecruitmentNotice
 
     public static function details(Request $r): ?array
     {
-        if (self::local($r)) {
-            return ['version' => 'local-demo-v1', 'url' => null];
+        if (config('workforce.local_demo', false)) {
+            return self::local($r) ? ['version' => 'local-demo-v1', 'url' => null] : null;
         }
         if (! config('workforce.notice_approved', false)) {
             return null;

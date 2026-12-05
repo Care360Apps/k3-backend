@@ -79,6 +79,25 @@ class WorkforcePilotTest extends TestCase
         $this->assertSame(0, DB::table('workforce_accounts')->count());
     }
 
+    public function test_registration_availability_requires_current_notice_and_schema(): void
+    {
+        $this->getJson('/api/workforce/v1/status')
+            ->assertOk()->assertHeader('Cache-Control','no-store, private')
+            ->assertJsonPath('data.applications_open',true);
+        config(['workforce.notice_approved'=>false]);
+        $this->getJson('/api/workforce/v1/status')->assertOk()->assertJsonPath('data.applications_open',false);
+        $this->postJson('/api/workforce/v1/register',[])->assertStatus(503);
+        config(['workforce.notice_approved'=>true,'workforce.local_demo'=>true]);
+        $remote=\Illuminate\Http\Request::create('https://care360apps.com/api/workforce/v1/status','GET',[],[],[],['REMOTE_ADDR'=>'192.0.2.1']);
+        $this->assertNull(\App\Services\RecruitmentNotice::details($remote));
+        $this->assertFalse(\App\Services\WorkforceRegistrationReadiness::open($remote));
+        config(['workforce.local_demo'=>false]);
+        \Illuminate\Support\Facades\Schema::drop('workforce_employers');
+        $this->getJson('/api/workforce/v1/status')->assertOk()->assertJsonPath('data.applications_open',false);
+        $this->postJson('/api/workforce/v1/register',[])->assertStatus(503);
+        $this->assertSame(0,DB::table('workforce_accounts')->count());
+    }
+
     public function test_candidate_profile_is_private_and_cannot_self_verify(): void
     {
         $account = $this->signUp('candidate', 'candidate@example.test');
