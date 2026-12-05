@@ -19,12 +19,14 @@ On the authorized deployment host, run `php artisan workforce:readiness` to insp
 ## Approval and release checklist
 
 - Approve a recruitment-specific privacy notice (not the patient clinical privacy policy), including controller/contact identity, data categories, recruitment and verification purposes, lawful basis, sharing, retention, rights and complaint process.
-- Publish the approved notice and verify its HTTPS URL and exact version; use the same values in both mobile release workflow variables.
+- Publish the approved notice and verify its HTTPS URL and exact version; use the same values in both mobile release workflow variables. The signed Android workflows must explicitly enable K3_WORKFORCE_PILOT through the production config generator. The public registration status now also requires the core account/verification schema. Verify the actual deployed endpoint, not merely the flag.
 - Back up the database and verify migration compatibility on isolated staging. Confirm consent fields and every recruitment/training table.
 - Confirm active authorized reviewers, access boundaries, credential evidence, licence expiry, rejection/revocation and audit logging.
-- Test separate candidate and employer accounts with fictional identities: registration, current consent, email review, profile and employer verification, candidate discovery, jobs, applications, invitations, interviews, messages, recruiter delegation and offer acceptance.
+- Test separate candidate and employer accounts with fictional identities: registration, current consent, email review, profile and employer verification, jobs, applications, invitations, interviews, messages, recruiter delegation and offer acceptance.
 - Test document access, withdrawal, privacy export and reviewed deletion; no clinical data joins or public document URLs.
 - Confirm successful staging tests and operator sign-off before production flag changes. Verify `GET /api/workforce/v1/status` and the public Workforce landing page after authorized rollout.
 - If a critical problem occurs, stop new applications by disabling the registration rollout flag via the approved deployment procedure; preserve data and record incident, rollback and recovery evidence. Verify existing account and consent behavior separately.
 
 Never claim activation until deployment and real service availability are verified.
+
+Scope: existing Care360 Workforce registration, onboarding, verification, jobs and recruitment only. No separate Talent Discovery product or new website. Preserve existing interfaces and user data. Public site changes require confirmed deployment ownership.
