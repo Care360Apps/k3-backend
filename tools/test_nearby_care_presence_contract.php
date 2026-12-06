@@ -60,7 +60,7 @@ requireNearby($ctrl, '\'offers_video_call\' => $row->offers_video_call === null'
 requireNearby($ctrl, 'round((float) $row->public_lat, 2)');
 requireNearby($ctrl, 'round((float) $row->public_lng, 2)');
 if (str_contains($ctrl, "device_gps") || str_contains($ctrl, "patient_address") ||
-    str_contains($ctrl, "return response()->json(['data' => $doctor])")) {
+    str_contains($ctrl, "return response()->json(['data' => \$doctor])")) {
     throw new RuntimeException('Private location or clinical metadata in public nearby response');
 }
 echo 'PASS: default-off, expiring and consented nearby-care listing safety contract'.PHP_EOL;
