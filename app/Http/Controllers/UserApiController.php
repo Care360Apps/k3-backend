@@ -669,9 +669,10 @@ class UserApiController extends Controller
             $data['doctor_commission'] = intval($data['amount'] - $data['admin_commission']);
         }
         $data['payment_type'] = strtoupper($data['payment_type']);
-        // DB columns are NOT NULL; ensure we never pass null for provider bookings
-        $data['illness_information'] = $data['illness_information'] ?? '';
-        $data['drug_effect'] = $data['drug_effect'] ?? '';
+        // The API accepts these fields as nullable, but the existing columns are NOT NULL.
+        $data['illness_information'] ??= '';
+        $data['drug_effect'] ??= '';
+        $data['note'] ??= '';
         // Claim a verified receipt atomically with appointment creation. If a
         // concurrent request wins the unique receipt index, the order and
         // offer-use increment roll back together.
