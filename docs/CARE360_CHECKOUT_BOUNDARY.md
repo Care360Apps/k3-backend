@@ -9,3 +9,9 @@ This is an inert draft. No routes, processors, keys, wallet gates, or production
 - Once an adapter is approved, await sandbox evidence for hosted start, success, cancel, timeout, duplicate click, cross-device retry, repeated webhook, stale total, and reconciliation. Use synthetic accounts only. If the processor cannot provide reliable server-side status and a proven retry/recovery mechanism, do not enable it.
 
 Run the pure contract test without application credentials or network: `php tools/test_checkout_attempt_binding.php`.
+
+## Isolated reservation proof
+
+`CheckoutReservationStore` relies on an autocommitted insert and a unique `order_reference`, so only the winning caller is eligible to request an external payment. A lost or ambiguous response stays reserved for reconciliation; there is no automatic cancellation/retry through a different processor. An independently verified receipt is recorded once by a guarded update, with unique `(processor, receipt_reference)` in the isolated schema. An observed receipt is not permission to fulfill an order; application settlement must still use the existing authoritative receipt claim and explicit transactional order/ledger rules.
+
+Run `php tools/test_checkout_reservation_store.php` with CLI PDO SQLite and pcntl. Verified on PHP 8.4 across five independent SQLite runs, six racing requests per reservation and receipt. This is not the production MySQL migration, not a processor adapter, and not live proof. Before integrating, test exact case-sensitive column/unique constraints and lock/timeout recovery on the deployment database engine, address reconciliation/outbox consistency and legacy receipt collisions, and test the selected adapter with synthetic credentials.
