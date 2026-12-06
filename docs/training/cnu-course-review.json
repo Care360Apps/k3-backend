@@ -1,0 +1,221 @@
+{
+  "purpose": "Care360 Training catalogue import review only",
+  "provider": "cnu",
+  "source": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs",
+  "publication_policy": "Verify audience, intake, provider-owned application destination and approval for each row before publication. Contact for tuition, not free, until price and currency are confirmed. No automated publication or charging.",
+  "verified_on": "2026-12-06",
+  "courses": [
+    {
+      "source_key": "cnu:nursing-assistant",
+      "title": "Nursing Assistant",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/nursing-assistant",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:phlebotomy-technician",
+      "title": "Phlebotomy Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/phlebotomy-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:patient-care-technician-program",
+      "title": "Patient Care Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/patient-care-technician-program",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only",
+        "duration_conflict_in_provider_page"
+      ]
+    },
+    {
+      "source_key": "cnu:medical-assistant-program",
+      "title": "Medical Assistant",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/medical-assistant-program",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:ekg-technician",
+      "title": "EKG Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/ekg-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:pharmacy-technician",
+      "title": "Pharmacy Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/pharmacy-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:cpr-aed-first-aid",
+      "title": "CPR, AED and First Aid",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/cpr-aed-first-aid",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:ultrasound-technician",
+      "title": "Ultrasound Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/ultrasound-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:dental-assisting-program",
+      "title": "Dental Assisting",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/dental-assisting-program",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:dialysis-technician",
+      "title": "Dialysis Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/dialysis-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:medical-billing-and-coding",
+      "title": "Medical Billing and Coding",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/medical-billing-and-coding",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:medical-laboratory-assistance",
+      "title": "Medical Laboratory Assistance",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/medical-laboratory-assistance",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:operating-room-surgical-technician",
+      "title": "Operating Room Surgical Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/operating-room-surgical-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:sterile-processing-technician",
+      "title": "Sterile Processing Technician",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/sterile-processing-technician",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only"
+      ]
+    },
+    {
+      "source_key": "cnu:program",
+      "title": "Registered Nursing (GAU partnership)",
+      "source_url": "https://www.cnumedical.com/healthcare-training-and-laboratory-services-programs/program",
+      "application_url": null,
+      "amount": null,
+      "currency": null,
+      "is_published": false,
+      "in_app_payment_enabled": false,
+      "review": [
+        "confirm_admissions_route_and_current_intake",
+        "confirm_tuition_or_contact_only",
+        "confirm_partner_program_eligibility_and_location"
+      ]
+    }
+  ]
+}
