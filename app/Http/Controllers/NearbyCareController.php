@@ -235,18 +235,7 @@ final class NearbyCareController extends Controller
             ])
             ->selectRaw($distanceSql.' AS distance_km', [
                 $latitude, $longitude, $latitude,
-            ])
-            ->havingRaw('distance_km <= ?', [$radius])
-            // A home-visit-only professional must be inside their published
-            // service radius. Virtual-capable professionals may still
-            // accept virtual requests inside the patient's search radius.
-            ->havingRaw(
-                '(distance_km <= service_radius_km OR '.
-                'offers_video_call = 1 OR '.
-                '(offers_video_call IS NULL AND '.
-                '(user_role = ? OR user_role IS NULL)))',
-                ['doctor']
-            );
+            ]);
 
         if (isset($input['role'])) {
             if ($input['role'] === 'provider') {
@@ -259,8 +248,7 @@ final class NearbyCareController extends Controller
         }
         if (($input['visit_type'] ?? null) === 'home_visit') {
             $query->where('d.user_role', 'provider')
-                ->where('d.offers_home_visit', 1)
-                ->havingRaw('distance_km <= service_radius_km');
+                ->where('d.offers_home_visit', 1);
         } elseif (($input['visit_type'] ?? null) === 'video_call') {
             $query->where(function ($q) {
                 $q->where('d.offers_video_call', 1)
@@ -275,7 +263,27 @@ final class NearbyCareController extends Controller
         }
         // MySQL/MariaDB supported by the existing Namecheap Laravel service.
         // Use bounded, indexed query; no access to private live device GPS.
-        $records = $query->orderBy('distance_km')->limit($limit)->get();
+        // Filter the projected distances with WHERE rather than HAVING on
+        // a non-grouped result (rejected by strict MySQL/MariaDB).
+        $ranked = DB::query()->fromSub($query, 'nearby')
+            ->where('distance_km', '<=', $radius);
+        if (($input['visit_type'] ?? null) === 'home_visit') {
+            $ranked->whereColumn('distance_km', '<=', 'service_radius_km');
+        } else {
+            // Home-only providers must be inside their own service radius.
+            // Virtual-capable professionals may be outside it.
+            $ranked->where(function ($eligible) {
+                $eligible->whereColumn('distance_km', '<=', 'service_radius_km')
+                    ->orWhere('offers_video_call', 1)
+                    ->orWhere(function ($legacyDoctor) {
+                        $legacyDoctor->whereNull('offers_video_call')
+                            ->where(function ($role) {
+                                $role->where('user_role', 'doctor')->orWhereNull('user_role');
+                            });
+                    });
+            });
+        }
+        $records = $ranked->orderBy('distance_km')->limit($limit)->get();
         $results = [];
         foreach ($records as $row) {
             $isProvider = $row->user_role === 'provider';

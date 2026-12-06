@@ -44,8 +44,14 @@ requireNearby($ctrl, "'confirm_public_location' => 'required_if:accepting_reques
 requireNearby($ctrl, "->where('p.accepting_requests', 1)");
 requireNearby($ctrl, "->where('p.on_duty_until', '>', now())");
 requireNearby($ctrl, "->where('d.is_approved', 1)");
-requireNearby($ctrl, "->havingRaw('distance_km <= service_radius_km')");
-requireNearby($ctrl, "'(distance_km <= service_radius_km OR '");
+requireNearby($ctrl, "->fromSub(\$query, 'nearby')");
+requireNearby($ctrl, "->where('distance_km', '<=', \$radius)");
+requireNearby($ctrl, "->whereColumn('distance_km', '<=', 'service_radius_km')");
+requireNearby($ctrl, "->orWhere('offers_video_call', 1)");
+requireNearby($ctrl, "->orderBy('distance_km')->limit(\$limit)");
+if (str_contains($ctrl, '->having')) {
+    throw new RuntimeException('Non-grouped HAVING is not portable to strict MySQL/MariaDB');
+}
 requireNearby($ctrl, '(float) $row->distance_km <= (float) $row->service_radius_km');
 requireNearby($ctrl, "'accepting_requests_not_booking_confirmed'");
 requireNearby($ctrl, '$doctor->offers_video_call === null');
@@ -54,7 +60,7 @@ requireNearby($ctrl, '\'offers_video_call\' => $row->offers_video_call === null'
 requireNearby($ctrl, 'round((float) $row->public_lat, 2)');
 requireNearby($ctrl, 'round((float) $row->public_lng, 2)');
 if (str_contains($ctrl, "device_gps") || str_contains($ctrl, "patient_address") ||
-    str_contains($ctrl, "return response()->json(['data' => $doctor])")) {
+    str_contains($ctrl, "return response()->json(['data' => \$doctor])")) {
     throw new RuntimeException('Private location or clinical metadata in public nearby response');
 }
 echo 'PASS: default-off, expiring and consented nearby-care listing safety contract'.PHP_EOL;
