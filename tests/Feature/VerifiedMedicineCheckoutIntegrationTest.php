@@ -58,6 +58,43 @@ class VerifiedMedicineCheckoutIntegrationTest extends TestCase
         return $request;
     }
 
+    public function test_patient_http_checkout_quotes_confirms_and_recovers_without_a_gateway(): void
+    {
+        Http::fake();
+        $this->postJson('/api/medicine_quote', $this->payload())->assertUnauthorized();
+
+        $this->actingAs(User::findOrFail(7), 'api');
+        $quote = $this->postJson('/api/medicine_quote', $this->payload())
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.checkout_ready', true)
+            ->assertJsonPath('data.requires_prescription', false)
+            ->assertJsonPath('data.shipping_at', 'Pharmacy')
+            ->assertJsonPath('data.currency', 'NGN');
+        $this->assertSame(100.0, (float) $quote->json('data.total'));
+        $this->assertStringContainsString('no-store', $quote->headers->get('Cache-Control'));
+        $this->assertSame(0, DB::table('purchase_medicine')->count());
+
+        $this->postJson('/api/medicine_checkout_status', $this->payload())
+            ->assertOk()->assertJsonPath('data.state', 'cod_unconfirmed');
+
+        $orderId = $this->postJson('/api/book_medicine', $this->payload())
+            ->assertOk()->assertJsonPath('success', true)->json('order_id');
+        $this->assertIsInt($orderId);
+        $this->assertGreaterThan(0, $orderId);
+        $recovery = $this->postJson('/api/medicine_checkout_status', $this->payload())
+            ->assertOk()
+            ->assertJsonPath('data.state', 'order_confirmed')
+            ->assertJsonPath('data.order_id', $orderId);
+        $this->assertStringContainsString('no-store', $recovery->headers->get('Cache-Control'));
+
+        $this->postJson('/api/book_medicine', $this->payload())
+            ->assertOk()->assertJsonPath('order_id', $orderId)->assertJsonPath('replayed', true);
+        $this->assertSame(1, DB::table('purchase_medicine')->count());
+        $this->assertSame(2, (int) DB::table('medicine')->value('use_stock'));
+        Http::assertNothingSent();
+    }
+
     public function test_shared_order_replay_reserves_stock_only_once(): void
     {
         $this->actingAs(User::findOrFail(7),'api');
