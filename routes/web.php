@@ -221,6 +221,10 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
         Route::post('course/restore/{id}', [CourseController::class, 'restore']);
         Route::delete('course/force-delete/{id}', [CourseController::class, 'forceDelete']);
 
+        // Keep the public /patient landing separate from the authorized patient index.
+        Route::get('/admin/patient', [UserController::class, 'index'])->name('patient.index');
+        Route::resource('patient', UserController::class)->except(['index']);
+
         Route::resources([
             'treatments' => TreatmentsController::class,
             'category' => CategoryController::class,
@@ -228,7 +232,6 @@ Route::group(['middleware' => ['XssSanitizer']], function () {
             'hospital' => HospitalController::class,
             'role' => RoleController::class,
             'subscription' => SubscriptionController::class,
-            'patient' => UserController::class,
             'offer' => OfferController::class,
             'banner' => BannerController::class,
             'medicineCategory' => MedicineCategoryController::class,

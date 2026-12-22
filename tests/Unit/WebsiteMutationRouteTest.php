@@ -39,4 +39,21 @@ class WebsiteMutationRouteTest extends TestCase
         }
         $this->assertStringContainsString("logger()->warning('Test push notification failed.');", $notification);
     }
+
+    public function test_public_patient_landing_and_authorized_patient_index_have_distinct_routes(): void
+    {
+        $routes = app('router')->getRoutes();
+        $landing = $routes->getByName('website.patient');
+        $index = $routes->getByName('patient.index');
+        $this->assertNotNull($landing);
+        $this->assertNotNull($index);
+        $this->assertSame('patient', $landing->uri());
+        $this->assertSame('admin/patient', $index->uri());
+        $this->assertSame('website.patient', $routes->match(\Illuminate\Http\Request::create('/patient', 'GET'))->getName());
+        $this->assertSame('patient.index', $routes->match(\Illuminate\Http\Request::create('/admin/patient', 'GET'))->getName());
+        $this->assertContains('auth', $index->gatherMiddleware());
+        $this->assertStringEndsWith('UserController@index', $index->getActionName());
+        $this->assertSame('patient.store', $routes->match(\Illuminate\Http\Request::create('/patient', 'POST'))->getName());
+        $this->assertSame('patient.show', $routes->match(\Illuminate\Http\Request::create('/patient/1', 'GET'))->getName());
+    }
 }
