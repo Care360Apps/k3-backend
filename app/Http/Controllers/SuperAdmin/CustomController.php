@@ -442,9 +442,6 @@ class CustomController extends Controller
             Config::set('onesignal.app_id', $appID);
             Config::set('onesignal.rest_api_key', $restAPIKey);
             Config::set('onesignal.user_auth_key', $userAuthKey);
-            info('App ID: '.$appID);
-            info('Rest API Key: '.$restAPIKey);
-            info('User Auth Key: '.$userAuthKey);
 
             OneSignal::sendNotificationToUser(
                 $testMessage,
@@ -456,7 +453,7 @@ class CustomController extends Controller
                 $setting->business_name
             );
         } catch (\Throwable $th) {
-            info('Failed to send push notification.'.$th->getMessage());
+            logger()->warning('Test push notification failed.');
 
             return 'Failed to send push notification.'.$th->getMessage();
         }
