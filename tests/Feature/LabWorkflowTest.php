@@ -83,4 +83,17 @@ class LabWorkflowTest extends TestCase {
    foreach(['/app/private/medical/lab-results','/app/private/medical','/app/private','/app',''] as $part){if(is_dir($folder.$part))@rmdir($folder.$part);}
   }
  }
+
+ public function test_text_sanitization_preserves_uploaded_file_bag():void {
+  $file=\Illuminate\Http\UploadedFile::fake()->createWithContent('synthetic.pdf','%PDF-1.4 synthetic fixture');
+  $request=\Illuminate\Http\Request::create('/synthetic','POST',['label'=>'<b>safe</b>','nested'=>['value'=>'<i>plain</i>']],[],['upload_report'=>$file]);
+  (new \App\Http\Middleware\XssSanitization())->handle($request,function($sanitized) use ($file){
+   $this->assertSame('safe',$sanitized->input('label'));
+   $this->assertSame('plain',$sanitized->input('nested.value'));
+   $this->assertNull($sanitized->input('upload_report'));
+   $this->assertSame($file,$sanitized->file('upload_report'));
+   $this->assertInstanceOf(\Illuminate\Http\UploadedFile::class,$sanitized->all()['upload_report']);
+   return response()->noContent();
+  });
+ }
 }
