@@ -9,7 +9,7 @@
         "artesaos/seotools": "^1.2",
         "barryvdh/laravel-dompdf": "^3.0",
         "berkayk/onesignal-laravel": "^2.1",
-        "firebase/php-jwt": "^6.2",
+        "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^7.4",
         "laravel/framework": "^12.0",
         "laravel/passport": "^12.3",
