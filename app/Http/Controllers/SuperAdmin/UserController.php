@@ -12,6 +12,7 @@ use App\Models\User;
 use Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class UserController extends Controller
@@ -54,6 +55,7 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        abort_if(Gate::denies('patient_add'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         $request->validate(
             [
                 'name' => 'bail|required',
@@ -69,7 +71,8 @@ class UserController extends Controller
         if (auth()->user()->hasRole('doctor')) {
             $data['doctor_id'] = Doctor::where('user_id', auth()->user()->id)->first()->id;
         }
-        $data['password'] = Hash::make(123456);
+        // The patient sets their own password through the existing reset flow.
+        $data['password'] = Hash::make(Str::random(64));
         $data['status'] = 1;
         if ($request->hasFile('image')) {
             $request->validate(
@@ -86,7 +89,7 @@ class UserController extends Controller
         $data['verify'] = 1;
         User::create($data);
 
-        return redirect()->route('patient.index')->withStatus(__('patient created successfully..!!'));
+        return redirect()->route('patient.index')->withStatus(__('patient created successfully..!!').' '.__('The patient must use Forgot Password to set their own password.'));
     }
 
     /**
