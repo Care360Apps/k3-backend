@@ -82,7 +82,7 @@ class ZoomOAuthController extends Controller
                 $this->sendZoomMeetingEmailToPatient($appointment_id);
             }
         } else {
-            info($response);
+            logger()->warning('Zoom meeting creation failed.');
 
             return redirect()->back()->with('status', 'Meeting creation failed');
         }
@@ -116,7 +116,7 @@ class ZoomOAuthController extends Controller
 
             return redirect()->back()->with('status', 'Zoom Logged in failed');
         } catch (Exception $e) {
-            info($e);
+            logger()->warning('Zoom OAuth callback failed.');
 
             return redirect()->back()->with('status', 'Zoom Logged in failed');
         }
@@ -191,7 +191,7 @@ class ZoomOAuthController extends Controller
                 Auth::user()->zoomOAuth->save();
             }
         } catch (Exception $e) {
-            info($e);
+            logger()->warning('Zoom token refresh failed.');
         }
     }
 
@@ -229,7 +229,7 @@ class ZoomOAuthController extends Controller
                 Config::set('mail', $config);
                 Mail::to($patient->email)->send(new SendMail($mail_content, 'Zoom Meeting Schedule'));
             } catch (\Exception $e) {
-                info($e);
+                logger()->warning('Zoom meeting email delivery failed.');
             }
         }
     }
