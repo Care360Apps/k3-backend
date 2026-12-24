@@ -98,6 +98,85 @@ class WorkforcePilotTest extends TestCase
         $this->assertSame(0,DB::table('workforce_accounts')->count());
     }
 
+    public function test_approved_medic_notice_is_reported_and_requires_current_consent(): void
+    {
+        $url = 'https://medic.care360hms.com/workforce-privacy.html';
+        $version = 'workforce-2026-11-21-v1';
+        config(['workforce.notice_url' => $url, 'workforce.notice_version' => $version]);
+
+        $this->getJson('/api/workforce/v1/status')->assertOk()
+            ->assertJsonPath('data.applications_open', true)
+            ->assertJsonPath('data.notice.url', $url)
+            ->assertJsonPath('data.notice.version', $version);
+
+        $data = [
+            'name' => 'Synthetic Applicant',
+            'email' => 'notice-regression@example.test',
+            'password' => 'Very-Synthetic-Password-2026!',
+            'password_confirmation' => 'Very-Synthetic-Password-2026!',
+            'account_type' => 'candidate',
+            'adult_attestation' => true,
+            'workforce_terms_accepted' => true,
+        ];
+
+        $this->postJson('/api/workforce/v1/register', $data + ['notice_version' => 'old-version'])
+            ->assertUnprocessable()->assertJsonValidationErrors('notice_version');
+        $this->postJson('/api/workforce/v1/register', array_replace($data, [
+            'notice_version' => $version, 'workforce_terms_accepted' => false,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('workforce_terms_accepted');
+        $this->assertSame(0, DB::table('workforce_accounts')->count());
+
+        $this->postJson('/api/workforce/v1/register', $data + ['notice_version' => $version])
+            ->assertCreated();
+        $account = DB::table('workforce_accounts')->where('email', $data['email'])->first();
+        $this->assertSame($version, $account->recruitment_notice_version);
+        $this->assertNotNull($account->recruitment_notice_accepted_at);
+    }
+
+    public function test_medic_notice_allowlist_is_exact_and_remains_fail_closed(): void
+    {
+        $url = 'https://medic.care360hms.com/workforce-privacy.html';
+        foreach ([
+            'https://medic.care360hms.com/',
+            'https://medic.care360hms.com/other-policy.html',
+            $url.'/',
+            $url.'?next=https://other.example',
+            $url.'#terms',
+            'http://medic.care360hms.com/workforce-privacy.html',
+            'https://medic.care360hms.com:444/workforce-privacy.html',
+            'https://medic.care360hms.com:443/workforce-privacy.html',
+            'https://user:pass@medic.care360hms.com/workforce-privacy.html',
+            'https://medic.care360hms.com.other.example/workforce-privacy.html',
+            'https://other.medic.care360hms.com/workforce-privacy.html',
+        ] as $invalid) {
+            config(['workforce.notice_url' => $invalid]);
+            $this->getJson('/api/workforce/v1/status')->assertOk()
+                ->assertJsonPath('data.applications_open', false)
+                ->assertJsonPath('data.notice', null);
+        }
+        $this->postJson('/api/workforce/v1/register', [])->assertStatus(503);
+
+        config(['workforce.notice_url' => $url, 'workforce.notice_approved' => false]);
+        $this->getJson('/api/workforce/v1/status')->assertOk()
+            ->assertJsonPath('data.applications_open', false)
+            ->assertJsonPath('data.notice', null);
+        $this->postJson('/api/workforce/v1/register', [])->assertStatus(503);
+
+        config(['workforce.notice_approved' => true, 'workforce.notice_version' => '']);
+        $this->getJson('/api/workforce/v1/status')->assertOk()
+            ->assertJsonPath('data.applications_open', false)
+            ->assertJsonPath('data.notice', null);
+        $this->assertSame(0, DB::table('workforce_accounts')->count());
+
+        // Existing Care360Apps host policy is unchanged.
+        config([
+            'workforce.notice_url' => 'https://privacy.care360apps.com/workforce-notice',
+            'workforce.notice_version' => 'synthetic-v1',
+        ]);
+        $this->getJson('/api/workforce/v1/status')->assertOk()
+            ->assertJsonPath('data.applications_open', true);
+    }
+
     public function test_candidate_profile_is_private_and_cannot_self_verify(): void
     {
         $account = $this->signUp('candidate', 'candidate@example.test');
