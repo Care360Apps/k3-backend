@@ -31,7 +31,6 @@ use App\Services\PaymentReceiptClaimService;
 use Berkayk\OneSignal\OneSignalClient;
 use Carbon\Carbon;
 use DateTime;
-use DateTimeZone;
 use Hash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1107,7 +1106,7 @@ class DoctorApiController extends Controller
             $uid = 0;
             $role = \RtcTokenBuilder::RolePublisher;
             $expireTimeInSeconds = AgoraSessionPolicy::TOKEN_TTL_SECONDS;
-            $currentTimestamp = (new DateTime('now', new DateTimeZone(env('timezone'))))->getTimestamp();
+            $currentTimestamp = time();
             $privilegeExpiredTs = $currentTimestamp + $expireTimeInSeconds;
             // Find the Patient User Model for Call Receiver
 

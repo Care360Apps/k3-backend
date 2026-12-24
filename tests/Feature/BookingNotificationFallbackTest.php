@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -26,7 +27,10 @@ class BookingNotificationFallbackTest extends TestCase
         Mail::fake();
         Schema::create('users', function (Blueprint $t) {
             $t->id(); $t->string('name'); $t->string('email'); $t->boolean('status')->default(true);
+            $t->string('device_token')->nullable(); $t->string('channel_name')->nullable(); $t->text('agora_token')->nullable();
         });
+        Schema::create('roles',function(Blueprint $t){ $t->id(); $t->string('name'); $t->string('guard_name'); $t->timestamps(); });
+        Schema::create('model_has_roles',function(Blueprint $t){ $t->integer('role_id'); $t->string('model_type'); $t->integer('model_id'); });
         Schema::create('doctor', function (Blueprint $t) {
             $t->id(); $t->integer('user_id'); $t->string('name'); $t->boolean('status'); $t->boolean('is_approved');
             $t->string('image')->nullable(); $t->integer('treatment_id')->nullable();
@@ -44,7 +48,7 @@ class BookingNotificationFallbackTest extends TestCase
         });
         Schema::create('settings', function (Blueprint $t) {
             $t->id(); $t->string('business_name'); $t->integer('auto_cancel')->default(60);
-            foreach (['patient_app_id','patient_api_key','patient_auth_key','doctor_app_id','doctor_api_key','doctor_auth_key'] as $field) $t->string($field)->nullable();
+            foreach (['patient_app_id','patient_api_key','patient_auth_key','doctor_app_id','doctor_api_key','doctor_auth_key','agora_app_id','agora_app_certificate'] as $field) $t->string($field)->nullable();
             foreach (['doctor_mail','patient_mail','doctor_notification','patient_notification'] as $field) {
                 $t->boolean($field)->default(false);
             }
@@ -61,6 +65,8 @@ class BookingNotificationFallbackTest extends TestCase
             ['id'=>101,'name'=>'Synthetic Patient','email'=>'patient@example.test'],
             ['id'=>102,'name'=>'Synthetic Doctor','email'=>'doctor@example.test'],
         ]);
+        DB::table('roles')->insert(['id'=>1,'name'=>'doctor','guard_name'=>'web']);
+        DB::table('model_has_roles')->insert(['role_id'=>1,'model_type'=>User::class,'model_id'=>102]);
         DB::table('doctor')->insert(['id'=>201,'user_id'=>102,'name'=>'Synthetic Doctor','status'=>1,'is_approved'=>1,'user_role'=>'doctor','offers_video_call'=>1,'timeslot'=>'30','appointment_fees'=>0]);
         DB::table('settings')->insert(['business_name'=>'Care360','doctor_mail'=>1,'patient_mail'=>1]);
     }
@@ -177,5 +183,37 @@ class BookingNotificationFallbackTest extends TestCase
         $this->assertDatabaseHas('notification',['user_type'=>'doctor','title'=>'status change','message'=>"Custom {$id}: canceled"]);
         Mail::assertSent(SendMail::class,fn($mail)=>$mail->hasTo('doctor@example.test') && $mail->subject==='Custom status' && $mail->content==="Custom mail {$id}: canceled");
         Mail::assertSentCount(3);
+    }
+
+    public function test_cancelled_slot_is_available_for_rebooking(): void
+    {
+        $id = $this->book();
+        $rowId = DB::table('appointment')->where('appointment_id',$id)->value('id');
+        $this->postJson('/api/cancel_appointment',['appointment_id'=>$rowId,'cancel_reason'=>'Synthetic reason'])->assertOk();
+        $this->requestSlot('10:00 am')->assertOk()->assertJsonPath('success',true);
+        $this->assertSame(1,DB::table('appointment')->where('appointment_status','pending')->count());
+        $this->requestSlot('10:00 am')->assertUnprocessable();
+        $this->assertDatabaseCount('appointment',2);
+    }
+
+    public function test_legacy_token_routes_use_epoch_time_without_legacy_timezone(): void
+    {
+        $this->assertNull(env('timezone'));
+        Http::preventStrayRequests();
+        DB::table('settings')->update(['agora_app_id'=>bin2hex(random_bytes(16)),'agora_app_certificate'=>bin2hex(random_bytes(16))]);
+        $this->actingAs(User::findOrFail(101),'api')->postJson('/api/generateAgoraToken',['to_id'=>201])->assertForbidden();
+        $this->actingAs(User::findOrFail(102),'api')->postJson('/api/generateDoctorAgoraToken',['to_id'=>101])->assertForbidden();
+        $this->book();
+        $before = time();
+        $patient = $this->postJson('/api/generateAgoraToken',['to_id'=>201])->assertOk()->assertJsonPath('success',true);
+        $this->assertNotEmpty($patient->json('data.agora_token'));
+        $this->assertGreaterThanOrEqual($before + \App\Services\AgoraSessionPolicy::TOKEN_TTL_SECONDS,$patient->json('data.expires_at'));
+        $this->assertLessThanOrEqual(time() + \App\Services\AgoraSessionPolicy::TOKEN_TTL_SECONDS,$patient->json('data.expires_at'));
+        $before = time();
+        $doctor = $this->actingAs(User::findOrFail(102),'api')->postJson('/api/generateDoctorAgoraToken',['to_id'=>101])->assertOk()->assertJsonPath('success',true);
+        $this->assertNotEmpty($doctor->json('data.agora_token'));
+        $this->assertGreaterThanOrEqual($before + \App\Services\AgoraSessionPolicy::TOKEN_TTL_SECONDS,$doctor->json('data.expires_at'));
+        $this->assertLessThanOrEqual(time() + \App\Services\AgoraSessionPolicy::TOKEN_TTL_SECONDS,$doctor->json('data.expires_at'));
+        Http::assertNothingSent();
     }
 }
