@@ -1348,7 +1348,10 @@ class UserApiController extends Controller
 
     public function apiCancelAppointment(Request $request)
     {
-        $data = $request->all();
+        $data = $request->validate([
+            'appointment_id' => 'bail|required|integer',
+            'cancel_reason' => 'bail|required|string',
+        ]);
         $appointment = Appointment::where('id', $data['appointment_id'] ?? null)->where('user_id', auth()->id())->first();
         if ($appointment) {
             $appointment->appointment_status = 'cancel';

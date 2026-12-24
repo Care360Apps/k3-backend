@@ -103,4 +103,37 @@ class BookingNotificationFallbackTest extends TestCase
         Mail::assertSent(SendMail::class,fn($mail)=>$mail->hasTo('patient@example.test') && $mail->subject==='Custom patient' && $mail->content==="Patient email {$id}");
         Mail::assertSentCount(2);
     }
+
+    private function requestSlot(string $time)
+    {
+        return $this->postJson('/api/book_appointment', [
+            'appointment_for'=>'self','patient_name'=>'Synthetic Patient','age'=>30,'patient_address'=>'Synthetic address',
+            'phone_no'=>'1234567890','date'=>now()->addDay()->toDateString(),'time'=>$time,'doctor_id'=>201,
+            'visit_type'=>'video_call','duration_minutes'=>30,'payment_type'=>'COD',
+        ]);
+    }
+
+    public function test_repeated_and_overlapping_slot_are_rejected_but_adjacent_slot_is_allowed(): void
+    {
+        $this->book();
+        $this->requestSlot('10:00 am')->assertUnprocessable()->assertJsonPath('success',false);
+        $this->requestSlot('10:15 am')->assertUnprocessable()->assertJsonPath('success',false);
+        $this->assertDatabaseCount('appointment',1);
+        $this->assertDatabaseCount('notification',2);
+        $this->requestSlot('10:30 am')->assertOk()->assertJsonPath('success',true);
+        $this->assertDatabaseCount('appointment',2);
+        $this->assertDatabaseCount('notification',4);
+        Mail::assertSentCount(4);
+    }
+
+    public function test_cancellation_requires_a_reason_and_does_not_change_existing_booking(): void
+    {
+        $id = $this->book();
+        $rowId = DB::table('appointment')->where('appointment_id',$id)->value('id');
+        $this->postJson('/api/cancel_appointment',['appointment_id'=>$rowId])->assertUnprocessable()->assertJsonValidationErrors(['cancel_reason']);
+        $this->postJson('/api/cancel_appointment',['appointment_id'=>$rowId,'cancel_reason'=>''])->assertUnprocessable()->assertJsonValidationErrors(['cancel_reason']);
+        $this->assertDatabaseHas('appointment',['id'=>$rowId,'appointment_status'=>'pending']);
+        $this->assertDatabaseCount('notification',2);
+        Mail::assertSentCount(2);
+    }
 }
