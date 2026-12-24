@@ -21,12 +21,15 @@ class BookingNotificationFallbackTest extends TestCase
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'mail.default' => 'array']);
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
+        DB::connection()->getPdo()->sqliteCreateFunction('STR_TO_DATE',fn($value,$format)=>$value,2);
+        config(['app.timezone'=>'UTC']);
         Mail::fake();
         Schema::create('users', function (Blueprint $t) {
             $t->id(); $t->string('name'); $t->string('email'); $t->boolean('status')->default(true);
         });
         Schema::create('doctor', function (Blueprint $t) {
             $t->id(); $t->integer('user_id'); $t->string('name'); $t->boolean('status'); $t->boolean('is_approved');
+            $t->string('image')->nullable(); $t->integer('treatment_id')->nullable();
             $t->string('user_role'); $t->boolean('offers_video_call'); $t->string('timeslot'); $t->decimal('appointment_fees', 12, 2);
         });
         Schema::create('appointment', function (Blueprint $t) {
@@ -36,9 +39,12 @@ class BookingNotificationFallbackTest extends TestCase
             }
             $t->integer('age'); $t->integer('duration_minutes'); $t->decimal('amount',12,2);
             $t->boolean('payment_status'); $t->string('payment_token')->nullable(); $t->timestamps();
+            $t->integer('hospital_id')->nullable(); $t->string('cancel_reason')->nullable(); $t->string('cancel_by')->nullable();
+            $t->string('scheduled_notification_id_doctor')->nullable(); $t->string('scheduled_notification_id_patient')->nullable();
         });
         Schema::create('settings', function (Blueprint $t) {
-            $t->id(); $t->string('business_name');
+            $t->id(); $t->string('business_name'); $t->integer('auto_cancel')->default(60);
+            foreach (['patient_app_id','patient_api_key','patient_auth_key','doctor_app_id','doctor_api_key','doctor_auth_key'] as $field) $t->string($field)->nullable();
             foreach (['doctor_mail','patient_mail','doctor_notification','patient_notification'] as $field) {
                 $t->boolean($field)->default(false);
             }
@@ -49,6 +55,8 @@ class BookingNotificationFallbackTest extends TestCase
         Schema::create('notification', function (Blueprint $t) {
             $t->id(); $t->integer('user_id'); $t->integer('doctor_id'); $t->string('user_type'); $t->string('title'); $t->text('message'); $t->timestamps();
         });
+        Schema::create('prescription',fn(Blueprint $t)=>$t->integer('appointment_id'));
+        Schema::create('review',function(Blueprint $t){ $t->integer('appointment_id'); $t->integer('doctor_id'); });
         DB::table('users')->insert([
             ['id'=>101,'name'=>'Synthetic Patient','email'=>'patient@example.test'],
             ['id'=>102,'name'=>'Synthetic Doctor','email'=>'doctor@example.test'],
@@ -135,5 +143,39 @@ class BookingNotificationFallbackTest extends TestCase
         $this->assertDatabaseHas('appointment',['id'=>$rowId,'appointment_status'=>'pending']);
         $this->assertDatabaseCount('notification',2);
         Mail::assertSentCount(2);
+    }
+
+    public function test_appointment_list_works_without_legacy_timezone_after_booking(): void
+    {
+        $this->assertNull(env('timezone'));
+        $id = $this->book();
+        $this->getJson('/api/appointments')->assertOk()->assertJsonPath('success',true)
+            ->assertJsonPath('data.pending_appointment.0.appointment_id',$id)
+            ->assertJsonCount(0,'data.upcoming_appointment');
+    }
+
+    public function test_valid_cancellation_without_status_template_returns_success_and_notifies_doctor(): void
+    {
+        $id = $this->book();
+        $rowId = DB::table('appointment')->where('appointment_id',$id)->value('id');
+        $this->postJson('/api/cancel_appointment',['appointment_id'=>$rowId,'cancel_reason'=>'Synthetic reason'])
+            ->assertOk()->assertJsonPath('success',true);
+        $this->assertDatabaseHas('appointment',['id'=>$rowId,'appointment_status'=>'cancel','cancel_reason'=>'Synthetic reason','cancel_by'=>'user']);
+        $this->assertDatabaseHas('notification',['user_type'=>'doctor','title'=>'status change','message'=>"Appointment {$id} status: canceled."]);
+        Mail::assertSent(SendMail::class,fn($mail)=>$mail->hasTo('doctor@example.test') && $mail->subject==='Care360 appointment status update' && $mail->content==="<p>Appointment {$id} status: canceled. Open Care360 to review it.</p>");
+        Mail::assertSentCount(3);
+    }
+
+    public function test_valid_cancellation_retains_configured_status_template(): void
+    {
+        DB::table('notification_template')->insert(['title'=>'status change','subject'=>'Custom status','msg_content'=>'Custom {{appointment_id}}: {{status}}','mail_content'=>'Custom mail {{appointment_id}}: {{status}}']);
+        $id = $this->book();
+        $rowId = DB::table('appointment')->where('appointment_id',$id)->value('id');
+        $this->postJson('/api/cancel_appointment',['appointment_id'=>$rowId,'cancel_reason'=>'Synthetic reason'])
+            ->assertOk()->assertJsonPath('success',true);
+        $this->assertDatabaseHas('appointment',['id'=>$rowId,'appointment_status'=>'cancel']);
+        $this->assertDatabaseHas('notification',['user_type'=>'doctor','title'=>'status change','message'=>"Custom {$id}: canceled"]);
+        Mail::assertSent(SendMail::class,fn($mail)=>$mail->hasTo('doctor@example.test') && $mail->subject==='Custom status' && $mail->content==="Custom mail {$id}: canceled");
+        Mail::assertSentCount(3);
     }
 }

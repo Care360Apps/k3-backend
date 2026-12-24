@@ -833,11 +833,11 @@ class UserApiController extends Controller
             }
             $appointment->doctor = Doctor::with(['treatment:id,name'])->where('id', $appointment->doctor_id)->first(['id', 'name', 'image', 'treatment_id'])->makeHidden(['rate', 'review']);
             $appointment->prescription = Prescription::where('appointment_id', $appointment->id)->exists();
-            $appointment->timming = Carbon::parse($appointment['date'].' '.$appointment['time'])->setTimezone(env('timezone'));
-            if ($appointment->timming > Carbon::now(env('timezone')) && $appointment->appointment_status == 'approve') {
+            $appointment->timming = Carbon::parse($appointment['date'].' '.$appointment['time'])->setTimezone(config('app.timezone', 'UTC'));
+            if ($appointment->timming > Carbon::now(config('app.timezone', 'UTC')) && $appointment->appointment_status == 'approve') {
                 unset($appointment['timming']);
                 array_push($upcoming, $appointment);
-            } elseif ($appointment->timming > Carbon::now(env('timezone')) && $appointment->appointment_status == 'pending') {
+            } elseif ($appointment->timming > Carbon::now(config('app.timezone', 'UTC')) && $appointment->appointment_status == 'pending') {
                 unset($appointment['timming']);
                 array_push($pending, $appointment);
             } else {

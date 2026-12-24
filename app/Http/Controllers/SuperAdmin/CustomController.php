@@ -144,12 +144,12 @@ class CustomController extends Controller
             '{{user_name}}' => $user->name,
             '{{appointment_id}}' => $appointment->appointment_id,
             '{{status}}' => $status,
-            '{{date}}' => Carbon::now(env('timezone'))->format('Y-m-d'),
+            '{{date}}' => Carbon::now(config('app.timezone', 'UTC'))->format('Y-m-d'),
             '{{app_name}}' => $setting->business_name,
         ];
 
-        $msg1 = $notification_template->msg_content;
-        $mail1 = $notification_template->mail_content;
+        $msg1 = $notification_template->msg_content ?? 'Appointment {{appointment_id}} status: {{status}}.';
+        $mail1 = $notification_template->mail_content ?? '<p>Appointment {{appointment_id}} status: {{status}}. Open Care360 to review it.</p>';
 
         $placeholder_keys = array_keys($placeholders);
         $placeholder_values = array_values($placeholders);
@@ -187,9 +187,9 @@ class CustomController extends Controller
                         'password' => $setting->mail_password,
                     ];
                     Config::set('mail', $config);
-                    Mail::to($user->email)->send(new SendMail($mail1, $notification_template->subject));
+                    Mail::to($user->email)->send(new SendMail($mail1, $notification_template->subject ?? 'Care360 appointment status update'));
                 } catch (\Exception $e) {
-                    info($e);
+                    logger()->warning('Appointment status email delivery failed.');
                 }
             }
         } else {
@@ -223,9 +223,9 @@ class CustomController extends Controller
                         'password' => $setting->mail_password,
                     ];
                     Config::set('mail', $config);
-                    Mail::to($user->email)->send(new SendMail($mail1, $notification_template->subject));
+                    Mail::to($user->email)->send(new SendMail($mail1, $notification_template->subject ?? 'Care360 appointment status update'));
                 } catch (\Exception $e) {
-                    info($e);
+                    logger()->warning('Appointment status email delivery failed.');
                 }
             }
         }
@@ -644,7 +644,7 @@ class CustomController extends Controller
     public function cancel_max_order()
     {
         $cancel_time = Setting::first()->auto_cancel;
-        $dt = Carbon::now(env('timezone'))->subMinute($cancel_time);
+        $dt = Carbon::now(config('app.timezone', 'UTC'))->subMinute($cancel_time);
         $date_now = $dt->format('Y-m-d');
         $time_now = $dt->format('h:i a');
 
