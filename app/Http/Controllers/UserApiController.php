@@ -49,8 +49,6 @@ use App\Models\UserAddress;
 use App\Models\VideoCallHistory;
 use Berkayk\OneSignal\OneSignalClient;
 use Carbon\Carbon;
-use DateTime;
-use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -705,8 +703,8 @@ class UserApiController extends Controller
             '{{app_name}}' => $setting->business_name,
         ];
 
-        $msg1 = $notification_template1->msg_content;
-        $mail1 = $notification_template1->mail_content;
+        $msg1 = $notification_template1->msg_content ?? 'Appointment {{appointment_id}} requested for {{date}}.';
+        $mail1 = $notification_template1->mail_content ?? '<p>Appointment {{appointment_id}} has been requested for {{date}}. Open Care360 to review it.</p>';
 
         $placeholder_keys = array_keys($placeholders);
         $placeholder_values = array_values($placeholders);
@@ -726,7 +724,7 @@ class UserApiController extends Controller
                     'password' => $setting->mail_password,
                 ];
                 Config::set('mail', $config);
-                Mail::to($doctor_user->email)->send(new SendMail($mail1, $notification_template1->subject));
+                Mail::to($doctor_user->email)->send(new SendMail($mail1, $notification_template1->subject ?? 'Care360 appointment request'));
             } catch (\Exception $e) {
                 logger()->warning('Appointment email delivery failed.');
             }
@@ -765,8 +763,8 @@ class UserApiController extends Controller
             '{{app_name}}' => $setting->business_name,
         ];
 
-        $msg1 = $notification_template->msg_content;
-        $mail1 = $notification_template->mail_content;
+        $msg1 = $notification_template->msg_content ?? 'Your appointment request {{appointment_id}} for {{date}} at {{time}} has been received.';
+        $mail1 = $notification_template->mail_content ?? '<p>Your appointment request {{appointment_id}} for {{date}} at {{time}} has been received. Open Care360 to check its status.</p>';
 
         $placeholder_keys = array_keys($placeholders);
         $placeholder_values = array_values($placeholders);
@@ -785,7 +783,7 @@ class UserApiController extends Controller
                     'password' => $setting->mail_password,
                 ];
                 Config::set('mail', $config);
-                Mail::to(auth()->user()->email)->send(new SendMail($mail1, $notification_template->subject));
+                Mail::to(auth()->user()->email)->send(new SendMail($mail1, $notification_template->subject ?? 'Care360 appointment request received'));
             } catch (\Exception $e) {
                 logger()->warning('Appointment email delivery failed.');
             }
@@ -833,11 +831,11 @@ class UserApiController extends Controller
             }
             $appointment->doctor = Doctor::with(['treatment:id,name'])->where('id', $appointment->doctor_id)->first(['id', 'name', 'image', 'treatment_id'])->makeHidden(['rate', 'review']);
             $appointment->prescription = Prescription::where('appointment_id', $appointment->id)->exists();
-            $appointment->timming = Carbon::parse($appointment['date'].' '.$appointment['time'])->setTimezone(env('timezone'));
-            if ($appointment->timming > Carbon::now(env('timezone')) && $appointment->appointment_status == 'approve') {
+            $appointment->timming = Carbon::parse($appointment['date'].' '.$appointment['time'])->setTimezone(config('app.timezone', 'UTC'));
+            if ($appointment->timming > Carbon::now(config('app.timezone', 'UTC')) && $appointment->appointment_status == 'approve') {
                 unset($appointment['timming']);
                 array_push($upcoming, $appointment);
-            } elseif ($appointment->timming > Carbon::now(env('timezone')) && $appointment->appointment_status == 'pending') {
+            } elseif ($appointment->timming > Carbon::now(config('app.timezone', 'UTC')) && $appointment->appointment_status == 'pending') {
                 unset($appointment['timming']);
                 array_push($pending, $appointment);
             } else {
@@ -1348,7 +1346,10 @@ class UserApiController extends Controller
 
     public function apiCancelAppointment(Request $request)
     {
-        $data = $request->all();
+        $data = $request->validate([
+            'appointment_id' => 'bail|required|integer',
+            'cancel_reason' => 'bail|required|string',
+        ]);
         $appointment = Appointment::where('id', $data['appointment_id'] ?? null)->where('user_id', auth()->id())->first();
         if ($appointment) {
             $appointment->appointment_status = 'cancel';
@@ -1582,7 +1583,7 @@ class UserApiController extends Controller
             $uid = 0;
             $role = \RtcTokenBuilder::RolePublisher;
             $expireTimeInSeconds = AgoraSessionPolicy::TOKEN_TTL_SECONDS;
-            $currentTimestamp = (new DateTime('now', new DateTimeZone(env('timezone'))))->getTimestamp();
+            $currentTimestamp = time();
             $privilegeExpiredTs = $currentTimestamp + $expireTimeInSeconds;
 
             $token = \RtcTokenBuilder::buildTokenWithUid($appID, $appCertificate, $channelName, $uid, $role, $privilegeExpiredTs);
