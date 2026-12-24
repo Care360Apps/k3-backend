@@ -705,8 +705,8 @@ class UserApiController extends Controller
             '{{app_name}}' => $setting->business_name,
         ];
 
-        $msg1 = $notification_template1->msg_content;
-        $mail1 = $notification_template1->mail_content;
+        $msg1 = $notification_template1->msg_content ?? 'Appointment {{appointment_id}} requested for {{date}}.';
+        $mail1 = $notification_template1->mail_content ?? '<p>Appointment {{appointment_id}} has been requested for {{date}}. Open Care360 to review it.</p>';
 
         $placeholder_keys = array_keys($placeholders);
         $placeholder_values = array_values($placeholders);
@@ -726,7 +726,7 @@ class UserApiController extends Controller
                     'password' => $setting->mail_password,
                 ];
                 Config::set('mail', $config);
-                Mail::to($doctor_user->email)->send(new SendMail($mail1, $notification_template1->subject));
+                Mail::to($doctor_user->email)->send(new SendMail($mail1, $notification_template1->subject ?? 'Care360 appointment request'));
             } catch (\Exception $e) {
                 logger()->warning('Appointment email delivery failed.');
             }
@@ -765,8 +765,8 @@ class UserApiController extends Controller
             '{{app_name}}' => $setting->business_name,
         ];
 
-        $msg1 = $notification_template->msg_content;
-        $mail1 = $notification_template->mail_content;
+        $msg1 = $notification_template->msg_content ?? 'Your appointment request {{appointment_id}} for {{date}} at {{time}} has been received.';
+        $mail1 = $notification_template->mail_content ?? '<p>Your appointment request {{appointment_id}} for {{date}} at {{time}} has been received. Open Care360 to check its status.</p>';
 
         $placeholder_keys = array_keys($placeholders);
         $placeholder_values = array_values($placeholders);
@@ -785,7 +785,7 @@ class UserApiController extends Controller
                     'password' => $setting->mail_password,
                 ];
                 Config::set('mail', $config);
-                Mail::to(auth()->user()->email)->send(new SendMail($mail1, $notification_template->subject));
+                Mail::to(auth()->user()->email)->send(new SendMail($mail1, $notification_template->subject ?? 'Care360 appointment request received'));
             } catch (\Exception $e) {
                 logger()->warning('Appointment email delivery failed.');
             }
