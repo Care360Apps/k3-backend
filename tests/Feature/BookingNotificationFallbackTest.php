@@ -27,7 +27,7 @@ class BookingNotificationFallbackTest extends TestCase
         Mail::fake();
         Schema::create('users', function (Blueprint $t) {
             $t->id(); $t->string('name'); $t->string('email'); $t->boolean('status')->default(true);
-            $t->string('device_token')->nullable(); $t->string('channel_name')->nullable(); $t->text('agora_token')->nullable();
+            $t->string('device_token')->nullable(); $t->string('channel_name')->nullable(); $t->text('agora_token')->nullable(); $t->timestamps();
         });
         Schema::create('roles',function(Blueprint $t){ $t->id(); $t->string('name'); $t->string('guard_name'); $t->timestamps(); });
         Schema::create('model_has_roles',function(Blueprint $t){ $t->integer('role_id'); $t->string('model_type'); $t->integer('model_id'); });
