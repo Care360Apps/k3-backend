@@ -14,7 +14,9 @@ class XssSanitization
      */
     public function handle(Request $request, Closure $next)
     {
-        $input = $request->all();
+        // Sanitise text inputs only. UploadedFile objects belong to the files
+        // bag; merging their string paths into input breaks file validation.
+        $input = $request->input();
         array_walk_recursive($input, function (&$input) {
             $input = strip_tags($input);
         });

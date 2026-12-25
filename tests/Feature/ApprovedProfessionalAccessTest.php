@@ -166,4 +166,85 @@ class ApprovedProfessionalAccessTest extends TestCase
         $this->assertSame('synthetic-device', DB::table('users')->where('id', 101)->value('device_token'));
         $this->assertFalse(Schema::hasColumn('users', 'approval_status'));
     }
+
+    public function test_firebase_custom_tokens_remain_rs256_compatible_with_ephemeral_fixture(): void
+    {
+        // This never uses the real Firebase service account or its credentials.
+        $oldStorage = $this->app->storagePath();
+        $temp = tempnam(sys_get_temp_dir(), 'care360-firebase-test-');
+        $this->assertNotFalse($temp);
+        unlink($temp);
+        mkdir($temp.'/app', 0700, true);
+        $account = $temp.'/app/firebase-service-account.json';
+        $this->app->useStoragePath($temp);
+        try {
+            $missing = new \App\Services\FirebaseTokenService();
+            $this->assertFalse($missing->isAvailable());
+            $this->assertNull($missing->patientToken(104));
+
+            $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            $this->assertNotFalse($key);
+            $this->assertTrue(openssl_pkey_export($key, $privateKey));
+            $publicKey = openssl_pkey_get_details($key)['key'];
+            file_put_contents($account, json_encode([
+                'client_email' => 'firebase-test@example.test',
+                'private_key' => $privateKey,
+                'private_key_id' => 'synthetic-key-id',
+            ], JSON_THROW_ON_ERROR));
+            chmod($account, 0600);
+            $service = new \App\Services\FirebaseTokenService();
+            $this->assertTrue($service->isAvailable());
+            foreach (['patient' => 104, 'doctor' => 101, 'provider' => 103] as $role => $id) {
+                $method = $role.'Token';
+                $token = $service->{$method}($id);
+                $headers = new \stdClass();
+                $decoded = \Firebase\JWT\JWT::decode($token, new \Firebase\JWT\Key($publicKey, 'RS256'), $headers);
+                $this->assertSame('RS256', $headers->alg);
+                $this->assertSame('synthetic-key-id', $headers->kid);
+                $this->assertSame($role.'_'.$id, $decoded->uid);
+                $this->assertSame($role, $decoded->claims->role);
+                $this->assertSame($id, $decoded->claims->app_user_id);
+                $this->assertSame('firebase-test@example.test', $decoded->iss);
+                $this->assertSame($decoded->iss, $decoded->sub);
+                $this->assertSame('https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', $decoded->aud);
+                $this->assertSame(3600, $decoded->exp - $decoded->iat);
+            }
+        } finally {
+            $this->app->useStoragePath($oldStorage);
+            if (is_file($account)) {
+                unlink($account);
+            }
+            rmdir($temp.'/app');
+            rmdir($temp);
+        }
+    }
+
+    public function test_passport_real_ephemeral_token_authentication_and_revocation_on_sqlite(): void
+    {
+        // The setUp guard uses a disposable in-memory database; these are only Passport tables.
+        foreach (glob(base_path('vendor/laravel/passport/database/migrations/*.php')) as $migration) {
+            (require $migration)->up();
+        }
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        $this->assertNotFalse($key);
+        $this->assertTrue(openssl_pkey_export($key, $privateKey));
+        config()->set('passport.private_key', $privateKey);
+        config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+        config()->set('passport.personal_access_client.id', null);
+        config()->set('passport.personal_access_client.secret', null);
+        app(\Laravel\Passport\ClientRepository::class)->createPersonalAccessClient(
+            null, 'Care360 synthetic compatibility client', 'http://127.0.0.1'
+        );
+
+        $issued = User::findOrFail(101)->createToken('Care360 synthetic compatibility test');
+        $this->assertNotEmpty($issued->accessToken);
+        $this->assertSame(101, (int) $issued->token->user_id);
+        $this->withHeader('Authorization', 'Bearer '.$issued->accessToken)
+            ->getJson('/__synthetic_professional_guard')->assertOk();
+
+        app(\Laravel\Passport\TokenRepository::class)->revokeAccessToken($issued->token->id);
+        auth()->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$issued->accessToken)
+            ->getJson('/__synthetic_professional_guard')->assertUnauthorized();
+    }
 }
