@@ -14,6 +14,8 @@
 | K3_CAREER_WORKFLOWS | true after full recruitment workflow staging tests |
 | K3_CAREER_DELETION_POLICY_APPROVED | true only after reviewed retention/deletion policy |
 
+The owner-confirmed existing notice is `https://medic.care360hms.com/workforce-privacy.html`, version `workforce-2026-11-21-v1`. The validator accepts that exact HTTPS URL in addition to the existing Care360Apps host policy. It does not trust arbitrary pages on the medic host, nor does this allowlist entry set the approval or rollout flags. Configure the exact same URL/version in the actual deployed backend and both protected mobile release environments. Verify that the public page is accessible and the status API advertises the matching pair; a source commit or a successful signed bundle is not evidence of backend deployment or connected acceptance.
+
 On the authorized deployment host, run `php artisan workforce:readiness` to inspect configuration and schema without changing data. A successful exit does not authorize release. Do not display environment secrets or private candidate records. Do not enable flags solely to obtain a successful check.
 
 ## Approval and release checklist
