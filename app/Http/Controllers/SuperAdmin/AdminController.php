@@ -24,7 +24,8 @@ class AdminController extends Controller
 {
     public function admin_login()
     {
-        if (env('DB_DATABASE') == '') {
+        // Read the effective database configuration; env() may be empty after config:cache.
+        if (! $this->isInstalled()) {
             return view('first_page');
         } elseif (auth()->check()) {
             return redirect('home');
