@@ -160,7 +160,7 @@ jobs:
       - name: Ephemeral Passport keys for the synthetic API guard
         run: php artisan passport:keys --no-interaction
       - name: Website indexing and mutation route acceptance
-        run: php artisan test --filter='(PublicWebsiteSeoTest|WebsiteMutationRouteTest)' --stop-on-failure
+        run: php artisan test --filter='(PublicWebsiteSeoTest|WebsiteMutationRouteTest|AdminLoginDatabaseConfigTest)' --stop-on-failure
       - name: Medical report migration, recovery and authorization acceptance
         run: php artisan test --filter='(MedicalReportReleaseTest|MedicalReportStageTest|AppointmentReportMetadataTest)' --stop-on-failure
       - name: Wallet financial regressions (synthetic only)
