@@ -6,7 +6,7 @@
 <section class="section">
     @include('layout.breadcrumb',[
         'title' => __('Add Patient'),
-        'url' => url('patient'),
+        'url' => route('patient.index'),
         'urlTitle' => __('Patient'),
     ])
     <div class="section_body">

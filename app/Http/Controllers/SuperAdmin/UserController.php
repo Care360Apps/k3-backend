@@ -86,7 +86,7 @@ class UserController extends Controller
         $data['verify'] = 1;
         User::create($data);
 
-        return redirect('patient')->withStatus(__('patient created successfully..!!'));
+        return redirect()->route('patient.index')->withStatus(__('patient created successfully..!!'));
     }
 
     /**
@@ -159,7 +159,7 @@ class UserController extends Controller
         $data['verify'] = 1;
         $user->update($data);
 
-        return redirect('patient')->withStatus(__('patient updated successfully..!!'));
+        return redirect()->route('patient.index')->withStatus(__('patient updated successfully..!!'));
     }
 
     /**

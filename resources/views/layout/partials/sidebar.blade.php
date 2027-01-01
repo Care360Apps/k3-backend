@@ -272,7 +272,7 @@
                         @endcan
                         @can('patient_access')
                         <li class="{{ $activePage == 'patients' ? 'active' : '' }}">
-                            <a class="nav-link" href="{{ url('patient') }}">{{__('Patient')}}</a>
+                            <a class="nav-link" href="{{ route('patient.index') }}">{{__('Patient')}}</a>
                         </li>
                         @endcan
                     </ul>
