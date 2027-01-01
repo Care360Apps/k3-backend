@@ -178,6 +178,13 @@ jobs:
           php-version: '8.2'
           extensions: mbstring, pdo_mysql, xml, curl, openssl, fileinfo, zip, gd
           tools: composer:v2
+      - name: Resolve reported dependency advisories (temporary lock evidence)
+        run: |
+          composer update egulias/email-validator league/commonmark masterminds/html5 nesbot/carbon nette/utils --with-all-dependencies --minimal-changes --no-install --no-scripts --no-interaction
+          echo CARE360_LOCK_PATCH_BEGIN
+          git diff -- composer.lock
+          echo CARE360_LOCK_PATCH_END
+          sha256sum composer.lock
       - name: Check locked production dependencies on cPanel PHP version
         run: |
           composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
